@@ -1,0 +1,98 @@
+.passage-heatmap { margin-top: 22px; }
+.heatmap-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.heatmap-heading h3 { margin: 0; color: #566273; font-size: 11px; line-height: 1.6; font-weight: 500; }
+.heatmap-heading h3 > span { font-weight: 400; color: #7d8692; }
+.heatmap-key { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; color: #78818f; font-size: 10px; line-height: 1.4; }
+.heatmap-key i { width: 10px; height: 10px; display: inline-block; border-radius: 1px; }
+.heatmap-key-word:first-child { margin-right: 2px; }
+.heatmap-key-word { margin-left: 2px; }
+.heatmap-key-unknown { margin-left: 6px; }
+.heatmap-key-light, .heat-light { --heat-fill: #fff6df; --heat-ink: #5b512f; }
+.heatmap-key-medium, .heat-medium { --heat-fill: #ffe6b9; --heat-ink: #6b451d; }
+.heatmap-key-high, .heat-high { --heat-fill: #ffd5b3; --heat-ink: #763d25; }
+.heatmap-key-over, .heat-over { --heat-fill: #f6b7ac; --heat-ink: #812b26; }
+.heatmap-key-unknown, .heat-unknown { --heat-fill: #edf0f3; --heat-ink: #697585; }
+.heatmap-key i { background-color: var(--heat-fill); }
+.heatmap-key-unknown { background-image: repeating-linear-gradient(135deg, transparent 0 3px, #c6cdd733 3px 5px); }
+.heatmap-passage { position: relative; isolation: isolate; color: #29323c; font: 19px/1.95 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; }
+.heatmap-passage.with-connections { padding: 14px 18px 0; line-height: 2.3; }
+.source-connections { position: absolute; top: 0; left: 0; z-index: 2; display: block; overflow: visible; pointer-events: none; user-select: none; }
+.source-connections * { pointer-events: none; }
+.source-connection { color: #507b69; }
+.source-connection-line { fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; opacity: .85; }
+.source-connection.uncertain .source-connection-line { stroke-dasharray: 3 3; }
+.source-connection circle { fill: currentColor; }
+.heatmap-part { white-space: inherit; }
+.heatmap-step { display: inline; margin: 0; padding: 2px 0; border: 0; border-radius: 2px; background: var(--heat-fill); color: inherit; font: inherit; line-height: inherit; text-align: left; white-space: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .12s; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.heatmap-step:hover { box-shadow: inset 0 -1px 0 var(--heat-ink); }
+.heatmap-step.current-step { box-shadow: inset 0 -2px 0 var(--heat-ink); }
+.heatmap-step.heat-unknown { background-image: repeating-linear-gradient(135deg, transparent 0 5px, #c6cdd733 5px 7px); }
+.heatmap-step:focus-visible { outline-offset: 3px; outline-color: #415c58; }
+.heatmap-sentence-peak { display: inline; margin-left: 4px; padding: 0 3px; vertical-align: super; color: var(--heat-ink); font: 500 9px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: center; border: 1px solid color-mix(in srgb, var(--heat-ink), transparent 74%); border-radius: 3px; white-space: nowrap; }
+.heatmap-member { text-decoration: underline; text-decoration-color: #68766a66; text-decoration-style: dotted; text-underline-offset: 4px; }
+.heatmap-member.selected-member { color: #143f38; background: #e6f0e7; text-decoration-color: #446f5b; text-decoration-style: solid; text-decoration-thickness: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.heatmap-word-number { position: relative; top: -.1em; margin-left: 1px; color: #215641; font: 600 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; vertical-align: super; }
+.heatmap-word-number, .heatmap-sentence-peak { user-select: none; }
+.memory-inspector { margin-top: 20px; border-top: 1px solid #dfe5e9; padding-top: 14px; }
+.memory-inspector-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 12px; }
+.memory-position { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 11px; color: #75808d; }
+.memory-current-count { color: var(--heat-ink); font-size: 12px; line-height: 1.5; font-weight: 600; white-space: nowrap; }
+.memory-current-count small { color: #929aa4; font-size: 11px; font-weight: 400; }
+.memory-navigation { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.memory-navigation > span { min-width: 40px; font-size: 10px; text-align: center; color: #85909a; font-variant-numeric: tabular-nums; }
+.memory-nav-button { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: none; border-radius: 4px; color: #556b61; }
+.memory-nav-button:hover:not(:disabled) { background: #f0f3f1; }
+.memory-nav-button:disabled { opacity: .3; }
+.close-memory-inspector { margin-left: 4px; color: #929ba5; }
+.memory-slots { display: grid; gap: 2px; }
+.memory-slot { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 8px 5px 8px 0; text-align: left; border-radius: 4px; background: none; }
+.memory-slot:hover { background: #f6f8f6; }
+.memory-slot.selected { background: #f0f6f1; }
+.memory-slot-number { position: relative; z-index: 1; width: 23px; height: 23px; flex-shrink: 0; margin-top: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #b9c8be; border-radius: 50%; color: #5b7467; font-size: 11px; line-height: 1; background: #fff; }
+.memory-slot.selected .memory-slot-number { background: #285d52; border-color: #285d52; color: #fff; }
+.memory-slot-rail { display: flex; flex-wrap: wrap; align-items: flex-start; flex: 1; gap: 7px 10px; min-width: 0; }
+.memory-connection-kind { flex-basis: 100%; margin-bottom: 3px; color: #76897c; font: 9px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.memory-source { position: relative; display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 100%; padding-left: 16px; color: #405749; font: 14px/1.65 var(--serif); overflow-wrap: anywhere; }
+.memory-source:first-child { padding-left: 0; }
+.memory-source + .memory-source { margin-left: 7px; }
+.memory-source::before { position: absolute; top: 12px; left: 0; width: 10px; height: 1px; background: #a5b9ab; content: ""; }
+.memory-source:first-child::before { left: -12px; width: 8px; }
+.memory-slot-rail .memory-source { padding-left: 0; margin-left: 0; }
+.memory-slot-rail .memory-source::before { display: none; }
+.memory-source > span { background: #f0f3ed; padding: 0 4px; border-radius: 2px; }
+.memory-source small { padding: 0 4px; font: 9px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #8a988f; }
+.memory-source.from-earlier > span { background: #f4f5f6; border-bottom: 1px dashed #a0aaa5; color: #6a7770; }
+.memory-slot.selected .memory-source > span { background: #e1ecdf; }
+.memory-source.custom-source > span { background: none; border-bottom: 1px dotted #9aaa9e; }
+.memory-empty { margin: 0; padding: 7px 0; color: #85918b; font-size: 12px; line-height: 1.6; }
+.memory-partial-label { margin: 0 0 5px; color: #828d99; font-size: 10px; line-height: 1.6; }
+.unassessed-slot .memory-slot-number { border-style: dashed; }
+.memory-connections { margin: 9px 0 10px 35px; padding-left: 12px; border-left: 1px solid #d7e1d9; }
+.memory-connections > p { color: #85948a; font-size: 10px; line-height: 1.6; }
+.memory-connections ul { display: grid; gap: 5px; margin: 7px 0 0; padding: 0; list-style: none; }
+.memory-connections li { display: flex; align-items: flex-start; gap: 7px; flex-wrap: wrap; }
+.memory-relation-label { align-self: center; color: #85948a; font: 9px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.memory-connections li > svg { margin-top: 4px; color: #9aaa9e; }
+.memory-connections .memory-source { padding-left: 0; font-size: 12px; }
+.memory-connections .memory-source::before { display: none; }
+.memory-change { display: grid; grid-template-columns: 73px minmax(0, 1fr); gap: 10px; align-items: baseline; margin: 10px 0 0 35px; padding-top: 8px; border-top: 1px solid #ecf0ec; }
+.memory-change-label { font-size: 10px; line-height: 1.6; color: #758c7c; }
+.memory-change > div { display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.memory-changed-group { color: #85948b; font: 12px/1.65 var(--serif); overflow-wrap: anywhere; }
+.memory-change.untracked .memory-change-label, .memory-change.untracked .memory-changed-group { color: #929aa4; }
+.memory-inspector-footer { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.memory-inspector-footer p { font-size: 10px; line-height: 1.7; color: #8c949d; }
+.memory-inspector-footer .text-button { flex-shrink: 0; font: 11px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-decoration: none; }
+.memory-inspector-footer .text-button:hover { text-decoration: underline; }
+@media (max-width: 560px) {
+  .heatmap-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .heatmap-passage { font-size: 17px; line-height: 1.95; }
+  .memory-inspector-heading { gap: 8px; }
+  .memory-position { gap: 8px; flex-wrap: wrap; }
+  .memory-navigation { gap: 1px; }
+  .memory-navigation > span { min-width: 35px; }
+  .memory-slot { gap: 10px; }
+  .memory-source { font-size: 13px; }
+  .memory-change { margin-left: 33px; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; }
+  .memory-inspector-footer { flex-direction: column; gap: 5px; }
+}

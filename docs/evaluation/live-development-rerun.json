@@ -1,0 +1,1769 @@
+{
+  "fixture_sha256": "1bd0f4d0003a5fbc5b8e8915d47584b7ce6a9212f10d61da5a7a3ea0912adcfd",
+  "date": "2026-09-17T14:34:20.634083+00:00",
+  "runs": [
+    {
+      "case_id": "C01_familiar_instruction",
+      "partition": "development",
+      "payload": {
+        "passage": "Fold the paper in half. Put it on the table.",
+        "goal": "Follow two simple paper-handling instructions.",
+        "known_concepts": "The learner knows paper, folding in half, tables, and the pronoun it.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "completed",
+      "result": {
+        "id": "dfee31cc-d9c8-4303-83a3-423e744a8330",
+        "passage": "Fold the paper in half. Put it on the table.",
+        "profile": {
+          "goal": "Follow two simple paper-handling instructions.",
+          "known_concepts": "The learner knows paper, folding in half, tables, and the pronoun it.",
+          "presentation": "visible"
+        },
+        "segments": [
+          {
+            "id": "s1",
+            "index": 0,
+            "text": "Fold the paper in half.",
+            "start": 0,
+            "end": 23,
+            "status": "clear",
+            "concept_ids": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "suggested_unit_ids": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "flags": [],
+            "dependencies": [],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c3": 0.0,
+                  "none": 1.0,
+                  "clause": 0.0,
+                  "unknown": 0.0,
+                  "c2": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.85,
+                "probabilities": {
+                  "c1": 0.01,
+                  "c2": 0.0,
+                  "none": 0.88,
+                  "clause": 0.01,
+                  "unknown": 0.01,
+                  "c3": 0.09
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.91,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c3": 0.0,
+                  "none": 0.93,
+                  "unknown": 0.0,
+                  "clause": 0.0,
+                  "c2": 0.07
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c3": 0.0,
+                  "none": 1.0,
+                  "unknown": 0.0,
+                  "clause": 0.0,
+                  "c2": 0.0
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c2": 0.0,
+                  "none": 1.0,
+                  "clause": 0.0,
+                  "unknown": 0.0,
+                  "c3": 0.0
+                }
+              },
+              "familiarity_c1": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 1.0,
+                  "none": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c2": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 1.0,
+                  "none": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c3": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 1.0,
+                  "none": 0.0,
+                  "unknown": 0.0
+                }
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "index": 1,
+            "text": "Put it on the table.",
+            "start": 24,
+            "end": 44,
+            "status": "review",
+            "concept_ids": [
+              "c4",
+              "c5",
+              "c6"
+            ],
+            "suggested_unit_ids": [
+              "c4",
+              "c5",
+              "c6",
+              "c2"
+            ],
+            "flags": [
+              {
+                "id": "s2-dependency-review",
+                "kind": "dependency_review",
+                "label": "Earlier connections need review",
+                "detail": "The model selected no dependency for one or more prior occurrences, but those negative decisions were uncertain. No source connection has been asserted.",
+                "suggestion": "Check which earlier ideas or entity states this clause requires; add them to a scenario only after review.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "Put it on the table.",
+                    "start": 24,
+                    "end": 44
+                  }
+                ]
+              },
+              {
+                "id": "s2-prerequisite",
+                "kind": "uncertain_decision",
+                "label": "Missing prerequisite · needs review",
+                "detail": "The model selected no feature but its decision was uncertain. Review this clause; this is not evidence that the feature is present.",
+                "suggestion": "State the prerequisite or add a worked intermediate step before this clause.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "Put it on the table.",
+                    "start": 24,
+                    "end": 44
+                  }
+                ]
+              }
+            ],
+            "dependencies": [
+              {
+                "concept_id": "c2",
+                "source_segment_id": "s1",
+                "label": "the paper",
+                "decision": "needed",
+                "confidence": 0.86
+              }
+            ],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.95,
+                "probabilities": {
+                  "c4": 0.01,
+                  "none": 0.97,
+                  "c5": 0.02,
+                  "c6": 0.0,
+                  "clause": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.36,
+                "probabilities": {
+                  "c5": 0.24,
+                  "none": 0.47000000000000003,
+                  "c4": 0.27,
+                  "c6": 0.0,
+                  "clause": 0.01,
+                  "unknown": 0.01
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.84,
+                "probabilities": {
+                  "c4": 0.0,
+                  "none": 0.87,
+                  "c5": 0.13,
+                  "c6": 0.0,
+                  "unknown": 0.0,
+                  "clause": 0.0
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c4": 0.0,
+                  "none": 1.0,
+                  "c5": 0.0,
+                  "c6": 0.0,
+                  "clause": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.9,
+                "probabilities": {
+                  "c4": 0.02,
+                  "none": 0.91,
+                  "c5": 0.06,
+                  "c6": 0.0,
+                  "clause": 0.01,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c4": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.86,
+                "probabilities": {
+                  "explained_new": 0.01,
+                  "undefined_new": 0.0,
+                  "none": 0.0,
+                  "known": 0.89,
+                  "unknown": 0.1
+                }
+              },
+              "familiarity_c5": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.99,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 1.0,
+                  "none": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c6": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 1.0,
+                  "none": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c1": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.37,
+                "probabilities": {
+                  "needed": 0.42,
+                  "none": 0.58,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c2": {
+                "type": "choice",
+                "choice": "needed",
+                "confidence": 0.86,
+                "probabilities": {
+                  "needed": 0.91,
+                  "none": 0.09,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c3": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.69,
+                "probabilities": {
+                  "needed": 0.21,
+                  "none": 0.79,
+                  "unknown": 0.0
+                }
+              }
+            }
+          }
+        ],
+        "concepts": [
+          {
+            "id": "c1",
+            "label": "Fold",
+            "kind": "relation",
+            "start": 0,
+            "end": 4,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c2",
+            "label": "the paper",
+            "kind": "concept",
+            "start": 5,
+            "end": 14,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c3",
+            "label": "half",
+            "kind": "concept",
+            "start": 18,
+            "end": 22,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c4",
+            "label": "Put",
+            "kind": "relation",
+            "start": 24,
+            "end": 27,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c5",
+            "label": "it",
+            "kind": "concept",
+            "start": 28,
+            "end": 30,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c6",
+            "label": "the table",
+            "kind": "concept",
+            "start": 34,
+            "end": 43,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          }
+        ],
+        "usage": {
+          "input_tokens": 6685,
+          "output_tokens": 1063,
+          "request_count": 2,
+          "estimated_cost_usd": 0.00028077,
+          "seconds": 1.66
+        },
+        "warnings": [
+          "English prose coverage is provisional: parser candidates are editable suggestions, not measured memory units.",
+          "These are unvalidated instructional annotations. Model confidence describes its choice distribution, never a student’s probability of understanding or overload."
+        ],
+        "meta": {
+          "model": "jev-1.13.0",
+          "prompt_version": "passage-2026-09-17.1",
+          "parser": "spaCy en_core_web_sm 3.8.0",
+          "unvalidated": true
+        }
+      },
+      "mechanical_defects": [],
+      "elapsed_seconds": 1.66
+    },
+    {
+      "case_id": "C02_unintroduced_term",
+      "partition": "development",
+      "payload": {
+        "passage": "Mark the satellite's position at perigee on the orbit diagram.",
+        "goal": "Locate the satellite at the named point in its orbit.",
+        "known_concepts": "The learner knows satellites, Earth, orbits, diagrams, and marking a position. The learner has not learned the term perigee.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "completed",
+      "result": {
+        "id": "496fa5cc-14a3-4ee7-8b85-4d09a99b892b",
+        "passage": "Mark the satellite's position at perigee on the orbit diagram.",
+        "profile": {
+          "goal": "Locate the satellite at the named point in its orbit.",
+          "known_concepts": "The learner knows satellites, Earth, orbits, diagrams, and marking a position. The learner has not learned the term perigee.",
+          "presentation": "visible"
+        },
+        "segments": [
+          {
+            "id": "s1",
+            "index": 0,
+            "text": "Mark the satellite's position at perigee on the orbit diagram.",
+            "start": 0,
+            "end": 62,
+            "status": "attention",
+            "concept_ids": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ],
+            "suggested_unit_ids": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ],
+            "flags": [
+              {
+                "id": "s1-reference",
+                "kind": "uncertain_decision",
+                "label": "Unclear reference · needs review",
+                "detail": "The model selected no feature but its decision was uncertain. Review this clause; this is not evidence that the feature is present.",
+                "suggestion": "Replace the referring expression with the intended entity or concept.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "Mark the satellite's position at perigee on the orbit diagram.",
+                    "start": 0,
+                    "end": 62
+                  }
+                ]
+              },
+              {
+                "id": "s1-integration",
+                "kind": "integration",
+                "label": "Ideas to connect",
+                "detail": "Understanding this relation may require coordinating distinct ideas or states under the stated learner assumptions.",
+                "suggestion": "Show the connection with a worked example or diagram, then check understanding.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "perigee",
+                    "start": 33,
+                    "end": 40
+                  }
+                ]
+              },
+              {
+                "id": "s1-prerequisite",
+                "kind": "prerequisite",
+                "label": "Missing prerequisite",
+                "detail": "This step may depend on background knowledge or an inferential step that has not been established for this learner.",
+                "suggestion": "State the prerequisite or add a worked intermediate step before this clause.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "perigee",
+                    "start": 33,
+                    "end": 40
+                  }
+                ]
+              },
+              {
+                "id": "s1-terminology",
+                "kind": "vocabulary",
+                "label": "Unfamiliar terminology",
+                "detail": "A term or operation may be unfamiliar and lacks enough explanation in the available text.",
+                "suggestion": "Define the highlighted term in plain language, then connect it to a concrete example.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "perigee",
+                    "start": 33,
+                    "end": 40
+                  }
+                ]
+              }
+            ],
+            "dependencies": [],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "c3",
+                "confidence": 1.0,
+                "probabilities": {
+                  "clause": 0.0,
+                  "c2": 0.0,
+                  "c3": 1.0,
+                  "none": 0.0,
+                  "c4": 0.0,
+                  "unknown": 0.0,
+                  "c1": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "c3",
+                "confidence": 0.99,
+                "probabilities": {
+                  "clause": 0.0,
+                  "c1": 0.0,
+                  "c3": 1.0,
+                  "none": 0.0,
+                  "c4": 0.0,
+                  "unknown": 0.0,
+                  "c2": 0.0
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.44,
+                "probabilities": {
+                  "clause": 0.01,
+                  "c2": 0.02,
+                  "c3": 0.37,
+                  "none": 0.52,
+                  "c4": 0.06,
+                  "unknown": 0.02,
+                  "c1": 0.0
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.99,
+                "probabilities": {
+                  "c4": 0.0,
+                  "c1": 0.0,
+                  "c3": 0.0,
+                  "none": 1.0,
+                  "c2": 0.0,
+                  "unknown": 0.0,
+                  "clause": 0.0
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "c3",
+                "confidence": 0.71,
+                "probabilities": {
+                  "clause": 0.11,
+                  "c2": 0.01,
+                  "c3": 0.76,
+                  "none": 0.1,
+                  "c4": 0.0,
+                  "unknown": 0.01,
+                  "c1": 0.01
+                }
+              },
+              "familiarity_c1": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "none": 0.0,
+                  "explained_new": 0.0,
+                  "known": 1.0,
+                  "unknown": 0.0,
+                  "undefined_new": 0.0
+                }
+              },
+              "familiarity_c2": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0,
+                  "known": 1.0,
+                  "none": 0.0
+                }
+              },
+              "familiarity_c3": {
+                "type": "choice",
+                "choice": "undefined_new",
+                "confidence": 1.0,
+                "probabilities": {
+                  "none": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0,
+                  "undefined_new": 1.0,
+                  "known": 0.0
+                }
+              },
+              "familiarity_c4": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0,
+                  "known": 1.0,
+                  "none": 0.0
+                }
+              }
+            }
+          }
+        ],
+        "concepts": [
+          {
+            "id": "c1",
+            "label": "Mark",
+            "kind": "relation",
+            "start": 0,
+            "end": 4,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c2",
+            "label": "the satellite's position",
+            "kind": "concept",
+            "start": 5,
+            "end": 29,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c3",
+            "label": "perigee",
+            "kind": "concept",
+            "start": 33,
+            "end": 40,
+            "segment_id": "s1",
+            "familiarity": "new",
+            "origin": "parser"
+          },
+          {
+            "id": "c4",
+            "label": "the orbit diagram",
+            "kind": "concept",
+            "start": 44,
+            "end": 61,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          }
+        ],
+        "usage": {
+          "input_tokens": 3491,
+          "output_tokens": 576,
+          "request_count": 1,
+          "estimated_cost_usd": 0.00014662,
+          "seconds": 0.364
+        },
+        "warnings": [
+          "English prose coverage is provisional: parser candidates are editable suggestions, not measured memory units.",
+          "These are unvalidated instructional annotations. Model confidence describes its choice distribution, never a student’s probability of understanding or overload."
+        ],
+        "meta": {
+          "model": "jev-1.13.0",
+          "prompt_version": "passage-2026-09-17.1",
+          "parser": "spaCy en_core_web_sm 3.8.0",
+          "unvalidated": true
+        }
+      },
+      "mechanical_defects": [],
+      "elapsed_seconds": 0.364
+    },
+    {
+      "case_id": "C06_ambiguous_reference",
+      "partition": "development",
+      "payload": {
+        "passage": "Place the red folder beside the blue folder. Move it to the top shelf.",
+        "goal": "Move the intended folder to the top shelf.",
+        "known_concepts": "The learner knows folders, the colors red and blue, placing objects beside each other, and shelves.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "completed",
+      "result": {
+        "id": "c3f2afd2-c27a-4ab2-aefc-f13561e2d439",
+        "passage": "Place the red folder beside the blue folder. Move it to the top shelf.",
+        "profile": {
+          "goal": "Move the intended folder to the top shelf.",
+          "known_concepts": "The learner knows folders, the colors red and blue, placing objects beside each other, and shelves.",
+          "presentation": "visible"
+        },
+        "segments": [
+          {
+            "id": "s1",
+            "index": 0,
+            "text": "Place the red folder beside the blue folder.",
+            "start": 0,
+            "end": 44,
+            "status": "review",
+            "concept_ids": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "suggested_unit_ids": [
+              "c1",
+              "c2",
+              "c3"
+            ],
+            "flags": [
+              {
+                "id": "s1-prerequisite",
+                "kind": "uncertain_decision",
+                "label": "Missing prerequisite · needs review",
+                "detail": "The model selected no feature but its decision was uncertain. Review this clause; this is not evidence that the feature is present.",
+                "suggestion": "State the prerequisite or add a worked intermediate step before this clause.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "Place the red folder beside the blue folder.",
+                    "start": 0,
+                    "end": 44
+                  }
+                ]
+              }
+            ],
+            "dependencies": [],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c3": 0.0,
+                  "none": 1.0,
+                  "c2": 0.0,
+                  "clause": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.24,
+                "probabilities": {
+                  "unknown": 0.11,
+                  "c3": 0.02,
+                  "none": 0.37,
+                  "c2": 0.25,
+                  "clause": 0.16,
+                  "c1": 0.09
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.9,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c3": 0.01,
+                  "none": 0.92,
+                  "c2": 0.06,
+                  "clause": 0.0,
+                  "unknown": 0.01
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c1": 0.0,
+                  "none": 1.0,
+                  "c3": 0.0,
+                  "c2": 0.0,
+                  "clause": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.98,
+                "probabilities": {
+                  "c1": 0.0,
+                  "none": 0.99,
+                  "c3": 0.0,
+                  "c2": 0.0,
+                  "clause": 0.0,
+                  "unknown": 0.01
+                }
+              },
+              "familiarity_c1": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.97,
+                "probabilities": {
+                  "known": 0.99,
+                  "none": 0.01,
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c2": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "unknown": 0.0,
+                  "none": 0.0,
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "known": 1.0
+                }
+              },
+              "familiarity_c3": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "unknown": 0.0,
+                  "none": 0.0,
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "known": 1.0
+                }
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "index": 1,
+            "text": "Move it to the top shelf.",
+            "start": 45,
+            "end": 70,
+            "status": "attention",
+            "concept_ids": [
+              "c4",
+              "c5",
+              "c6"
+            ],
+            "suggested_unit_ids": [
+              "c4",
+              "c5",
+              "c6",
+              "c2"
+            ],
+            "flags": [
+              {
+                "id": "s2-dependency-review",
+                "kind": "dependency_review",
+                "label": "Earlier connections need review",
+                "detail": "The model selected no dependency for one or more prior occurrences, but those negative decisions were uncertain. No source connection has been asserted.",
+                "suggestion": "Check which earlier ideas or entity states this clause requires; add them to a scenario only after review.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "Move it to the top shelf.",
+                    "start": 45,
+                    "end": 70
+                  }
+                ]
+              },
+              {
+                "id": "s2-integration",
+                "kind": "integration",
+                "label": "Ideas to connect · needs review",
+                "detail": "Needs review: this feature could not be established confidently from the text and learner assumptions. Understanding this relation may require coordinating distinct ideas or states under the stated learner assumptions.",
+                "suggestion": "Show the connection with a worked example or diagram, then check understanding.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "it",
+                    "start": 50,
+                    "end": 52
+                  }
+                ]
+              },
+              {
+                "id": "s2-prerequisite",
+                "kind": "prerequisite",
+                "label": "Missing prerequisite",
+                "detail": "This step may depend on background knowledge or an inferential step that has not been established for this learner.",
+                "suggestion": "State the prerequisite or add a worked intermediate step before this clause.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "it",
+                    "start": 50,
+                    "end": 52
+                  }
+                ]
+              },
+              {
+                "id": "s2-reference",
+                "kind": "reference",
+                "label": "Unclear reference",
+                "detail": "The referring expression may have more than one plausible meaning, or its antecedent is not established.",
+                "suggestion": "Replace the referring expression with the intended entity or concept.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "it",
+                    "start": 50,
+                    "end": 52
+                  }
+                ]
+              },
+              {
+                "id": "s2-terminology",
+                "kind": "vocabulary",
+                "label": "Unfamiliar terminology · needs review",
+                "detail": "Needs review: this feature could not be established confidently from the text and learner assumptions. A term or operation may be unfamiliar and lacks enough explanation in the available text.",
+                "suggestion": "Define the highlighted term in plain language, then connect it to a concrete example.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "it",
+                    "start": 50,
+                    "end": 52
+                  }
+                ]
+              }
+            ],
+            "dependencies": [
+              {
+                "concept_id": "c2",
+                "source_segment_id": "s1",
+                "label": "the red folder",
+                "decision": "needed",
+                "confidence": 0.89
+              }
+            ],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "c5",
+                "confidence": 0.39,
+                "probabilities": {
+                  "c5": 0.5,
+                  "c4": 0.0,
+                  "clause": 0.0,
+                  "c6": 0.02,
+                  "none": 0.47,
+                  "unknown": 0.01
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "c5",
+                "confidence": 0.88,
+                "probabilities": {
+                  "c4": 0.0,
+                  "clause": 0.0,
+                  "c5": 0.91,
+                  "c6": 0.0,
+                  "none": 0.09,
+                  "unknown": 0.0
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "c5",
+                "confidence": 0.71,
+                "probabilities": {
+                  "c4": 0.0,
+                  "clause": 0.0,
+                  "c5": 0.76,
+                  "c6": 0.0,
+                  "none": 0.22,
+                  "unknown": 0.02
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.98,
+                "probabilities": {
+                  "c4": 0.0,
+                  "clause": 0.0,
+                  "c5": 0.01,
+                  "c6": 0.0,
+                  "none": 0.99,
+                  "unknown": 0.0
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "c5",
+                "confidence": 0.35,
+                "probabilities": {
+                  "c5": 0.47000000000000003,
+                  "c4": 0.03,
+                  "clause": 0.02,
+                  "c6": 0.0,
+                  "none": 0.44,
+                  "unknown": 0.04
+                }
+              },
+              "familiarity_c4": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.98,
+                "probabilities": {
+                  "unknown": 0.0,
+                  "undefined_new": 0.0,
+                  "none": 0.0,
+                  "known": 0.99,
+                  "explained_new": 0.01
+                }
+              },
+              "familiarity_c5": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.63,
+                "probabilities": {
+                  "unknown": 0.14,
+                  "undefined_new": 0.0,
+                  "none": 0.01,
+                  "known": 0.7,
+                  "explained_new": 0.15
+                }
+              },
+              "familiarity_c6": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "none": 0.0,
+                  "known": 1.0,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c1": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.48,
+                "probabilities": {
+                  "needed": 0.32,
+                  "none": 0.65,
+                  "unknown": 0.03
+                }
+              },
+              "dependency_c2": {
+                "type": "choice",
+                "choice": "needed",
+                "confidence": 0.89,
+                "probabilities": {
+                  "needed": 0.93,
+                  "none": 0.03,
+                  "unknown": 0.04
+                }
+              },
+              "dependency_c3": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.84,
+                "probabilities": {
+                  "needed": 0.04,
+                  "none": 0.89,
+                  "unknown": 0.07
+                }
+              }
+            }
+          }
+        ],
+        "concepts": [
+          {
+            "id": "c1",
+            "label": "Place",
+            "kind": "relation",
+            "start": 0,
+            "end": 5,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c2",
+            "label": "the red folder",
+            "kind": "concept",
+            "start": 6,
+            "end": 20,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c3",
+            "label": "the blue folder",
+            "kind": "concept",
+            "start": 28,
+            "end": 43,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c4",
+            "label": "Move",
+            "kind": "relation",
+            "start": 45,
+            "end": 49,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c5",
+            "label": "it",
+            "kind": "concept",
+            "start": 50,
+            "end": 52,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c6",
+            "label": "the top shelf",
+            "kind": "concept",
+            "start": 56,
+            "end": 69,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          }
+        ],
+        "usage": {
+          "input_tokens": 6771,
+          "output_tokens": 1067,
+          "request_count": 2,
+          "estimated_cost_usd": 0.00028438,
+          "seconds": 1.005
+        },
+        "warnings": [
+          "English prose coverage is provisional: parser candidates are editable suggestions, not measured memory units.",
+          "These are unvalidated instructional annotations. Model confidence describes its choice distribution, never a student’s probability of understanding or overload."
+        ],
+        "meta": {
+          "model": "jev-1.13.0",
+          "prompt_version": "passage-2026-09-17.1",
+          "parser": "spaCy en_core_web_sm 3.8.0",
+          "unvalidated": true
+        }
+      },
+      "mechanical_defects": [],
+      "elapsed_seconds": 1.005
+    },
+    {
+      "case_id": "C07_nested_conditions",
+      "partition": "development",
+      "payload": {
+        "passage": "If the tray is empty, then if the blue light is on, press START; if the blue light is off, wait.",
+        "goal": "Choose the stated action from the tray and light conditions.",
+        "known_concepts": "The learner knows empty trays, blue lights, on and off, the START button, waiting, and simple if-then instructions.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "completed",
+      "result": {
+        "id": "3de411a2-e65c-4b40-a1bd-fd0a518be673",
+        "passage": "If the tray is empty, then if the blue light is on, press START; if the blue light is off, wait.",
+        "profile": {
+          "goal": "Choose the stated action from the tray and light conditions.",
+          "known_concepts": "The learner knows empty trays, blue lights, on and off, the START button, waiting, and simple if-then instructions.",
+          "presentation": "visible"
+        },
+        "segments": [
+          {
+            "id": "s1",
+            "index": 0,
+            "text": "If the tray is empty, then if the blue light is on, press START;",
+            "start": 0,
+            "end": 64,
+            "status": "attention",
+            "concept_ids": [
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6"
+            ],
+            "suggested_unit_ids": [
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6"
+            ],
+            "flags": [
+              {
+                "id": "s1-condition",
+                "kind": "syntax",
+                "label": "Conditional connection · needs review",
+                "detail": "Needs review: this feature could not be established confidently from the text and learner assumptions. The condition and its consequence may need to be considered together; a nested rule or exception can make this harder to follow. The whole clause is shown because the decision does not reliably isolate a narrower source span.",
+                "suggestion": "Make the condition and outcome explicit, and work through one case at a time.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "If the tray is empty, then if the blue light is on, press START;",
+                    "start": 0,
+                    "end": 64
+                  }
+                ]
+              },
+              {
+                "id": "s1-integration",
+                "kind": "integration",
+                "label": "Ideas to connect",
+                "detail": "Understanding this relation may require coordinating distinct ideas or states under the stated learner assumptions. The whole clause is shown because the decision does not reliably isolate a narrower source span.",
+                "suggestion": "Show the connection with a worked example or diagram, then check understanding.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "If the tray is empty, then if the blue light is on, press START;",
+                    "start": 0,
+                    "end": 64
+                  }
+                ]
+              }
+            ],
+            "dependencies": [],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.97,
+                "probabilities": {
+                  "c5": 0.0,
+                  "c2": 0.0,
+                  "unknown": 0.01,
+                  "clause": 0.01,
+                  "c1": 0.0,
+                  "c6": 0.01,
+                  "c4": 0.0,
+                  "none": 0.97,
+                  "c3": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.65,
+                "probabilities": {
+                  "c5": 0.1,
+                  "unknown": 0.04,
+                  "c2": 0.0,
+                  "clause": 0.12,
+                  "c1": 0.01,
+                  "c6": 0.02,
+                  "c4": 0.01,
+                  "none": 0.69,
+                  "c3": 0.01
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.99,
+                "probabilities": {
+                  "c5": 0.0,
+                  "unknown": 0.0,
+                  "c2": 0.0,
+                  "clause": 0.0,
+                  "c1": 0.0,
+                  "c6": 0.0,
+                  "c4": 0.0,
+                  "none": 1.0,
+                  "c3": 0.0
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "clause",
+                "confidence": 0.43,
+                "probabilities": {
+                  "c5": 0.1,
+                  "c2": 0.0,
+                  "unknown": 0.01,
+                  "clause": 0.5,
+                  "c1": 0.01,
+                  "c6": 0.06,
+                  "c4": 0.03,
+                  "none": 0.02,
+                  "c3": 0.27
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "clause",
+                "confidence": 0.61,
+                "probabilities": {
+                  "c5": 0.03,
+                  "c2": 0.0,
+                  "unknown": 0.01,
+                  "clause": 0.66,
+                  "c1": 0.0,
+                  "c6": 0.0,
+                  "c4": 0.01,
+                  "none": 0.29,
+                  "c3": 0.0
+                }
+              },
+              "familiarity_c1": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "none": 0.0,
+                  "known": 1.0,
+                  "undefined_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c2": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.97,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "none": 0.02,
+                  "unknown": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 0.98
+                }
+              },
+              "familiarity_c3": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "none": 0.0,
+                  "unknown": 0.0,
+                  "undefined_new": 0.0,
+                  "known": 1.0
+                }
+              },
+              "familiarity_c4": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.97,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "none": 0.02,
+                  "known": 0.98,
+                  "undefined_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c5": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "none": 0.0,
+                  "known": 1.0,
+                  "undefined_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c6": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "explained_new": 0.0,
+                  "none": 0.0,
+                  "known": 1.0,
+                  "undefined_new": 0.0,
+                  "unknown": 0.0
+                }
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "index": 1,
+            "text": "if the blue light is off, wait.",
+            "start": 65,
+            "end": 96,
+            "status": "review",
+            "concept_ids": [
+              "c7",
+              "c8",
+              "c9"
+            ],
+            "suggested_unit_ids": [
+              "c7",
+              "c8",
+              "c9",
+              "c3"
+            ],
+            "flags": [
+              {
+                "id": "s2-condition",
+                "kind": "syntax",
+                "label": "Conditional connection · needs review",
+                "detail": "Needs review: this feature could not be established confidently from the text and learner assumptions. The condition and its consequence may need to be considered together; a nested rule or exception can make this harder to follow. The whole clause is shown because the decision does not reliably isolate a narrower source span.",
+                "suggestion": "Make the condition and outcome explicit, and work through one case at a time.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "if the blue light is off, wait.",
+                    "start": 65,
+                    "end": 96
+                  }
+                ]
+              },
+              {
+                "id": "s2-dependency-review",
+                "kind": "dependency_review",
+                "label": "Earlier connections need review",
+                "detail": "The model selected no dependency for one or more prior occurrences, but those negative decisions were uncertain. No source connection has been asserted.",
+                "suggestion": "Check which earlier ideas or entity states this clause requires; add them to a scenario only after review.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "if the blue light is off, wait.",
+                    "start": 65,
+                    "end": 96
+                  }
+                ]
+              }
+            ],
+            "dependencies": [
+              {
+                "concept_id": "c1",
+                "source_segment_id": "s1",
+                "label": "the tray",
+                "decision": "uncertain",
+                "confidence": 0.44
+              },
+              {
+                "concept_id": "c3",
+                "source_segment_id": "s1",
+                "label": "the blue light",
+                "decision": "needed",
+                "confidence": 0.82
+              }
+            ],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.99,
+                "probabilities": {
+                  "c9": 0.0,
+                  "none": 1.0,
+                  "c8": 0.0,
+                  "unknown": 0.0,
+                  "clause": 0.0,
+                  "c7": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.81,
+                "probabilities": {
+                  "unknown": 0.02,
+                  "none": 0.84,
+                  "c8": 0.0,
+                  "c9": 0.05,
+                  "clause": 0.08,
+                  "c7": 0.01
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.98,
+                "probabilities": {
+                  "c9": 0.0,
+                  "none": 0.99,
+                  "c8": 0.0,
+                  "unknown": 0.0,
+                  "clause": 0.0,
+                  "c7": 0.01
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "clause",
+                "confidence": 0.3,
+                "probabilities": {
+                  "c9": 0.19,
+                  "c8": 0.01,
+                  "none": 0.08,
+                  "unknown": 0.02,
+                  "clause": 0.41,
+                  "c7": 0.29
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.56,
+                "probabilities": {
+                  "unknown": 0.01,
+                  "c8": 0.01,
+                  "none": 0.63,
+                  "c9": 0.14,
+                  "clause": 0.21,
+                  "c7": 0.0
+                }
+              },
+              "familiarity_c7": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "known": 1.0,
+                  "none": 0.0,
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c8": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 0.98,
+                "probabilities": {
+                  "known": 0.99,
+                  "none": 0.01,
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "familiarity_c9": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "known": 1.0,
+                  "none": 0.0,
+                  "undefined_new": 0.0,
+                  "explained_new": 0.0,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c1": {
+                "type": "choice",
+                "choice": "needed",
+                "confidence": 0.44,
+                "probabilities": {
+                  "needed": 0.62,
+                  "none": 0.37,
+                  "unknown": 0.01
+                }
+              },
+              "dependency_c2": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.51,
+                "probabilities": {
+                  "needed": 0.32,
+                  "none": 0.68,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c3": {
+                "type": "choice",
+                "choice": "needed",
+                "confidence": 0.82,
+                "probabilities": {
+                  "needed": 0.88,
+                  "none": 0.12,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c4": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.54,
+                "probabilities": {
+                  "needed": 0.31,
+                  "none": 0.69,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c5": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.92,
+                "probabilities": {
+                  "needed": 0.06,
+                  "none": 0.94,
+                  "unknown": 0.0
+                }
+              },
+              "dependency_c6": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.91,
+                "probabilities": {
+                  "needed": 0.06,
+                  "none": 0.94,
+                  "unknown": 0.0
+                }
+              }
+            }
+          }
+        ],
+        "concepts": [
+          {
+            "id": "c1",
+            "label": "the tray",
+            "kind": "concept",
+            "start": 3,
+            "end": 11,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c2",
+            "label": "is",
+            "kind": "relation",
+            "start": 12,
+            "end": 14,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c3",
+            "label": "the blue light",
+            "kind": "concept",
+            "start": 30,
+            "end": 44,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c4",
+            "label": "is",
+            "kind": "relation",
+            "start": 45,
+            "end": 47,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c5",
+            "label": "press",
+            "kind": "concept",
+            "start": 52,
+            "end": 57,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c6",
+            "label": "START",
+            "kind": "concept",
+            "start": 58,
+            "end": 63,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c7",
+            "label": "the blue light",
+            "kind": "concept",
+            "start": 68,
+            "end": 82,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c8",
+            "label": "is",
+            "kind": "relation",
+            "start": 83,
+            "end": 85,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c9",
+            "label": "wait",
+            "kind": "relation",
+            "start": 91,
+            "end": 95,
+            "segment_id": "s2",
+            "familiarity": "known",
+            "origin": "parser"
+          }
+        ],
+        "usage": {
+          "input_tokens": 9084,
+          "output_tokens": 1465,
+          "request_count": 2,
+          "estimated_cost_usd": 0.00038153,
+          "seconds": 0.434
+        },
+        "warnings": [
+          "English prose coverage is provisional: parser candidates are editable suggestions, not measured memory units.",
+          "These are unvalidated instructional annotations. Model confidence describes its choice distribution, never a student’s probability of understanding or overload."
+        ],
+        "meta": {
+          "model": "jev-1.13.0",
+          "prompt_version": "passage-2026-09-17.1",
+          "parser": "spaCy en_core_web_sm 3.8.0",
+          "unvalidated": true
+        }
+      },
+      "mechanical_defects": [],
+      "elapsed_seconds": 0.434
+    }
+  ]
+}

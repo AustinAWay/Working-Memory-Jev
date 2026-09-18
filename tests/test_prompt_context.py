@@ -1,0 +1,110 @@
+"""The model sees grounded occurrence context without future source leakage."""
+import copy
+import json
+
+from backend.extraction import extract_passage
+from backend.prompts import build_request, occurrence_context
+
+PROFILE = {'goal': 'Explain which person holds which marble.', 'known_concepts': 'Names, bags, and colors are familiar.',
+           'reading_grade': 6, 'presentation': 'spoken', 'capacity': 3}
+
+
+def text_at(text, start, end):
+    return text.encode('utf-16-le')[start * 2:end * 2].decode('utf-16-le')
+
+
+def test_repeated_words_keep_exact_source_clause_and_sentence_identity():
+    passage = '🧪 Water is in a cup. Water is in a bag.'
+    extracted = extract_passage(passage)
+    original = copy.deepcopy(extracted)
+    state, questions, _ = build_request(passage, extracted['segments'][-1], extracted['concepts'], PROFILE, extracted['segments'])
+    waters = [c for c in extracted['concepts'] if c['label'] == 'Water']
+    assert len(waters) == 2
+    assert waters[0]['sentence_id'] != waters[1]['sentence_id']
+    contexts = state['current_candidate_occurrences'] + state['prior_candidate_occurrences']
+    for candidate in contexts:
+        assert text_at(passage, candidate['start'], candidate['end']) == candidate['text']
+        clause = state['source_clauses'][candidate['source_clause']]
+        assert clause['start'] <= candidate['start'] < candidate['end'] <= clause['end']
+        sentence = state['source_sentences'][candidate['sentence_id']]
+        assert sentence['start'] <= candidate['start'] < candidate['end'] <= sentence['end']
+        if candidate['source_clause'] == 's1':
+            assert candidate['source_clause_text'] == extracted['segments'][0]['text']
+    for water in waters:
+        request = questions[f'memory_{water["id"]}']['instructions']
+        assert f'"start": {water["start"]}' in request
+        assert water['sentence_id'] in request
+    assert state['learner_profile'] == {key: value for key, value in PROFILE.items() if key != 'capacity'}
+    assert 'capacity' not in json.dumps(state)
+    assert extracted == original
+
+
+def test_root_and_head_hints_are_source_exact_and_predicate_heads_distinguish_repeats():
+    passage = '🧪 Water fills the cup. Water enters the bag.'
+    extracted = extract_passage(passage)
+    waters = [c for c in extracted['concepts'] if c['label'] == 'Water']
+    assert [c['grammar_hint']['head']['text'] for c in waters] == ['fills', 'enters']
+    for candidate in extracted['concepts']:
+        for key in ('root', 'head'):
+            source = candidate['grammar_hint'][key]
+            assert text_at(passage, source['start'], source['end']) == source['text']
+            assert isinstance(source['lemma'], str)
+        root = candidate['grammar_hint']['root']
+        assert candidate['start'] <= root['start'] < root['end'] <= candidate['end']
+
+
+def test_reading_point_has_only_current_sentence_prefix_not_later_predicate_or_definition():
+    passage = 'The book that Maya borrowed from Lee fell off the table. Zorbin means a tiny planet.'
+    extracted = extract_passage(passage)
+    first = extracted['segments'][0]
+    assert first['text'] == 'The book that Maya borrowed from Lee'
+    state, questions, _ = build_request(passage, first, extracted['concepts'], PROFILE, extracted['segments'])
+    assert state['passage_prefix'] == first['text']
+    serialized = json.dumps([state, questions])
+    assert 'fell' not in serialized and 'Zorbin' not in serialized and 'tiny planet' not in serialized
+    assert state['reading_point'] == {'segment_id': first['id'], 'start': first['start'], 'end': first['end'],
+                                      'sentence_id': first['sentence_id'], 'sentence_start': first['start']}
+    assert state['source_sentences'][first['sentence_id']]['end'] == first['end']
+    book = next(c for c in extracted['concepts'] if c['label'] == 'The book')
+    assert book['grammar_hint']['head']['text'] == 'fell'  # The local parser saw the complete passage.
+    bounded = occurrence_context(book, first['end'], extracted['segments'])
+    assert 'head' not in bounded['grammar_hint']
+    assert 'role' not in bounded['grammar_hint']
+
+
+def test_general_grouping_contrasts_separate_shared_words_from_entity_identity():
+    passage = 'Red marbles fill one bag. Red marbles fill another bag.'
+    extracted = extract_passage(passage)
+    _, questions, _ = build_request(passage, extracted['segments'][-1], extracted['concepts'], PROFILE, extracted['segments'])
+    memory = next(q for key, q in questions.items() if key.startswith('memory_'))
+    assert 'Repeated wording does not establish the same entity' in memory['instructions']
+    assert 'generic class description does not identify a later particular instance' in memory['instructions']
+    assert 'Grammar hints are fallible parser guesses' in memory['instructions']
+
+
+def test_prepositional_object_exposes_exact_head_parent_and_filters_future_ancestors():
+    passage = 'Water moves across a membrane.'
+    extracted = extract_passage(passage)
+    membrane = next(c for c in extracted['concepts'] if c['label'] == 'a membrane')
+    grammar = membrane['grammar_hint']
+    assert grammar['head']['text'] == 'across'
+    assert grammar['head_parent']['text'] == 'moves'
+    for source in grammar['root'], grammar['head'], grammar['head_parent']:
+        assert text_at(passage, source['start'], source['end']) == source['text']
+    fixture = copy.deepcopy(membrane)
+    fixture['grammar_hint']['head_parent'] = {'text': 'future-secret', 'start': 80, 'end': 93, 'lemma': 'secret'}
+    bounded = occurrence_context(fixture, len(passage), extracted['segments'])
+    assert 'head_parent' not in bounded['grammar_hint']
+    assert 'future-secret' not in json.dumps(bounded)
+
+
+def test_long_same_sentence_condition_is_not_dropped_only_because_recent_words_fill_pool():
+    passage = ('If the green light is on, lift the box, inspect the tray, turn the dial, close the lid, '
+               'count the beads, wash the spoon, fold the paper, and open the gate.')
+    extracted = extract_passage(passage)
+    state, _, warnings = build_request(passage, extracted['segments'][-1], extracted['concepts'], PROFILE, extracted['segments'])
+    selected = state['prior_candidate_occurrences']
+    assert len(selected) == 12
+    assert {'the green light', 'is', 'on'} <= {item['text'] for item in selected}
+    assert all(item['end'] <= extracted['segments'][-1]['start'] for item in selected)
+    assert any('conditional' in note for note in warnings)

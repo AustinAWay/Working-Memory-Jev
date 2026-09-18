@@ -1,0 +1,344 @@
+{
+  "fixture_sha256": "1bd0f4d0003a5fbc5b8e8915d47584b7ce6a9212f10d61da5a7a3ea0912adcfd",
+  "date": "2026-09-17T14:31:37.995864+00:00",
+  "runs": [
+    {
+      "case_id": "C01_familiar_instruction",
+      "partition": "development",
+      "payload": {
+        "passage": "Fold the paper in half. Put it on the table.",
+        "goal": "Follow two simple paper-handling instructions.",
+        "known_concepts": "The learner knows paper, folding in half, tables, and the pronoun it.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "error",
+      "error": {
+        "code": "upstream_invalid_response",
+        "message": "The analysis service returned an incomplete or invalid decision. No analysis was accepted. Please try again."
+      },
+      "elapsed_seconds": 1.884
+    },
+    {
+      "case_id": "C02_unintroduced_term",
+      "partition": "development",
+      "payload": {
+        "passage": "Mark the satellite's position at perigee on the orbit diagram.",
+        "goal": "Locate the satellite at the named point in its orbit.",
+        "known_concepts": "The learner knows satellites, Earth, orbits, diagrams, and marking a position. The learner has not learned the term perigee.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "completed",
+      "result": {
+        "id": "d637fe65-e090-4927-8a18-5a0331be4a95",
+        "passage": "Mark the satellite's position at perigee on the orbit diagram.",
+        "profile": {
+          "goal": "Locate the satellite at the named point in its orbit.",
+          "known_concepts": "The learner knows satellites, Earth, orbits, diagrams, and marking a position. The learner has not learned the term perigee.",
+          "presentation": "visible"
+        },
+        "segments": [
+          {
+            "id": "s1",
+            "index": 0,
+            "text": "Mark the satellite's position at perigee on the orbit diagram.",
+            "start": 0,
+            "end": 62,
+            "status": "attention",
+            "concept_ids": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ],
+            "suggested_unit_ids": [
+              "c1",
+              "c2",
+              "c3",
+              "c4"
+            ],
+            "flags": [
+              {
+                "id": "s1-reference",
+                "kind": "uncertain_decision",
+                "label": "Unclear reference · needs review",
+                "detail": "The model selected no feature but its decision was uncertain. Review this clause; this is not evidence that the feature is present.",
+                "suggestion": "Replace the referring expression with the intended entity or concept.",
+                "certainty": "uncertain",
+                "evidence": [
+                  {
+                    "text": "Mark the satellite's position at perigee on the orbit diagram.",
+                    "start": 0,
+                    "end": 62
+                  }
+                ]
+              },
+              {
+                "id": "s1-integration",
+                "kind": "integration",
+                "label": "Ideas to connect",
+                "detail": "Understanding this relation may require coordinating distinct ideas or states under the stated learner assumptions.",
+                "suggestion": "Show the connection with a worked example or diagram, then check understanding.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "perigee",
+                    "start": 33,
+                    "end": 40
+                  }
+                ]
+              },
+              {
+                "id": "s1-prerequisite",
+                "kind": "prerequisite",
+                "label": "Missing prerequisite",
+                "detail": "This step may depend on background knowledge or an inferential step that has not been established for this learner.",
+                "suggestion": "State the prerequisite or add a worked intermediate step before this clause.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "perigee",
+                    "start": 33,
+                    "end": 40
+                  }
+                ]
+              },
+              {
+                "id": "s1-terminology",
+                "kind": "terminology",
+                "label": "Unfamiliar terminology",
+                "detail": "A term or operation may be unfamiliar and lacks enough explanation in the available text.",
+                "suggestion": "Define the highlighted term in plain language, then connect it to a concrete example.",
+                "certainty": "supported",
+                "evidence": [
+                  {
+                    "text": "perigee",
+                    "start": 33,
+                    "end": 40
+                  }
+                ]
+              }
+            ],
+            "dependencies": [],
+            "judgments": {
+              "terminology": {
+                "type": "choice",
+                "choice": "c3",
+                "confidence": 1.0,
+                "probabilities": {
+                  "c2": 0.0,
+                  "unknown": 0.0,
+                  "c3": 1.0,
+                  "clause": 0.0,
+                  "c4": 0.0,
+                  "none": 0.0,
+                  "c1": 0.0
+                }
+              },
+              "prerequisite": {
+                "type": "choice",
+                "choice": "c3",
+                "confidence": 0.99,
+                "probabilities": {
+                  "c1": 0.0,
+                  "c2": 0.0,
+                  "c3": 1.0,
+                  "unknown": 0.0,
+                  "c4": 0.0,
+                  "none": 0.0,
+                  "clause": 0.0
+                }
+              },
+              "reference": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.4,
+                "probabilities": {
+                  "c2": 0.02,
+                  "unknown": 0.02,
+                  "c3": 0.42,
+                  "clause": 0.01,
+                  "c4": 0.05,
+                  "none": 0.48,
+                  "c1": 0.0
+                }
+              },
+              "condition": {
+                "type": "choice",
+                "choice": "none",
+                "confidence": 0.99,
+                "probabilities": {
+                  "unknown": 0.0,
+                  "c1": 0.0,
+                  "clause": 0.0,
+                  "c2": 0.0,
+                  "c4": 0.0,
+                  "none": 1.0,
+                  "c3": 0.0
+                }
+              },
+              "integration": {
+                "type": "choice",
+                "choice": "c3",
+                "confidence": 0.74,
+                "probabilities": {
+                  "c2": 0.01,
+                  "unknown": 0.01,
+                  "c3": 0.77,
+                  "clause": 0.1,
+                  "c4": 0.0,
+                  "none": 0.1,
+                  "c1": 0.01
+                }
+              },
+              "familiarity_c1": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "known": 1.0,
+                  "unknown": 0.0,
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "none": 0.0
+                }
+              },
+              "familiarity_c2": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "known": 1.0,
+                  "unknown": 0.0,
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "none": 0.0
+                }
+              },
+              "familiarity_c3": {
+                "type": "choice",
+                "choice": "undefined_new",
+                "confidence": 0.99,
+                "probabilities": {
+                  "known": 0.0,
+                  "unknown": 0.0,
+                  "explained_new": 0.0,
+                  "undefined_new": 1.0,
+                  "none": 0.0
+                }
+              },
+              "familiarity_c4": {
+                "type": "choice",
+                "choice": "known",
+                "confidence": 1.0,
+                "probabilities": {
+                  "known": 1.0,
+                  "unknown": 0.0,
+                  "explained_new": 0.0,
+                  "undefined_new": 0.0,
+                  "none": 0.0
+                }
+              }
+            }
+          }
+        ],
+        "concepts": [
+          {
+            "id": "c1",
+            "label": "Mark",
+            "kind": "relation",
+            "start": 0,
+            "end": 4,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c2",
+            "label": "the satellite's position",
+            "kind": "concept",
+            "start": 5,
+            "end": 29,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          },
+          {
+            "id": "c3",
+            "label": "perigee",
+            "kind": "concept",
+            "start": 33,
+            "end": 40,
+            "segment_id": "s1",
+            "familiarity": "new",
+            "origin": "parser"
+          },
+          {
+            "id": "c4",
+            "label": "the orbit diagram",
+            "kind": "concept",
+            "start": 44,
+            "end": 61,
+            "segment_id": "s1",
+            "familiarity": "known",
+            "origin": "parser"
+          }
+        ],
+        "usage": {
+          "input_tokens": 3491,
+          "output_tokens": 576,
+          "request_count": 1,
+          "estimated_cost_usd": 0.00014662,
+          "seconds": 0.378
+        },
+        "warnings": [
+          "English prose coverage is provisional: parser candidates are editable suggestions, not measured memory units.",
+          "These are unvalidated instructional annotations. Model confidence describes its choice distribution, never a student’s probability of understanding or overload."
+        ],
+        "meta": {
+          "model": "jev-1.13.0",
+          "prompt_version": "passage-2026-09-17.1",
+          "parser": "spaCy en_core_web_sm 3.8.0",
+          "unvalidated": true
+        }
+      },
+      "mechanical_defects": [],
+      "elapsed_seconds": 0.378
+    },
+    {
+      "case_id": "C06_ambiguous_reference",
+      "partition": "development",
+      "payload": {
+        "passage": "Place the red folder beside the blue folder. Move it to the top shelf.",
+        "goal": "Move the intended folder to the top shelf.",
+        "known_concepts": "The learner knows folders, the colors red and blue, placing objects beside each other, and shelves.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "error",
+      "error": {
+        "code": "upstream_invalid_response",
+        "message": "The analysis service returned an incomplete or invalid decision. No analysis was accepted. Please try again."
+      },
+      "elapsed_seconds": 0.467
+    },
+    {
+      "case_id": "C07_nested_conditions",
+      "partition": "development",
+      "payload": {
+        "passage": "If the tray is empty, then if the blue light is on, press START; if the blue light is off, wait.",
+        "goal": "Choose the stated action from the tray and light conditions.",
+        "known_concepts": "The learner knows empty trays, blue lights, on and off, the START button, waiting, and simple if-then instructions.",
+        "presentation": "visible",
+        "capacity": 4
+      },
+      "status": "error",
+      "error": {
+        "code": "upstream_invalid_response",
+        "message": "The analysis service returned an incomplete or invalid decision. No analysis was accepted. Please try again."
+      },
+      "elapsed_seconds": 0.434
+    }
+  ]
+}
