@@ -17,7 +17,7 @@ The activity window is **during interpretation or execution of the current claus
 
 ## One calculation throughout the app
 
-Average, peak, the passage colors, detailed scenarios, and downloads use the same proposed units: initial word/idea groups plus separately accounted relationship units. Relationships represented by existing groups add no duplicate. Educator merges replace their selected units; splits and removals update the same totals.
+Average, peak, the passage colors, detailed scenarios, and downloads use the same proposed units: initial word/idea groups plus accepted relationship units. A relationship unit is accepted only when its own `separate` decision passes the support gate (confidence ≥ 0.55, top probability ≥ 0.60, margin ≥ 0.15) and, in current responses, its source check confirms it; a confirmed but weak separate claim is listed with `accepted: false` and a reason for review and adds nothing to the count. Relationships represented by existing groups add no duplicate. Educator merges replace their selected units; splits and removals update the same totals.
 
 Relationship evidence is separate from ownership of a word group. A word can support more than one relationship without being counted as several independent lexical items. Selecting an added connection unit highlights its exact evidence and supported lines. A line still requires its own source-relation classification and confirmation.
 

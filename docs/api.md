@@ -112,7 +112,7 @@ Each segment contains `id`, `index`, `sentence_id`, `text`, `start`, `end`, `sta
 - `suggested_units` are the primary active groups. Each group carries its source occurrence IDs.
 - `memory` uses `active-groups-v1`, with decisions, `assessable`, `uncertain`, and notes.
 - `semantic_connections` uses `semantic-connections-v1`, with nominated pairs, decisions, and accepted confirmed edges. An edge has exact source endpoint IDs and independent proof references.
-- `relational_memory` uses `relational-memory-v1`, with proposals, role decisions, accepted extra units, `assessable`, `uncertain`, notes, and `confirmation_required: true` in current responses.
+- `relational_memory` uses `relational-memory-v1`, with proposals, role decisions, extra units, `assessable`, `uncertain`, notes, and `confirmation_required: true` in current responses. Each unit carries `accepted`; only accepted units enter the count, and a unit whose `separate` decision failed the support gate has `accepted: false` plus a `reason` string.
 - `reading_trace` uses `reading-trace-v1` with `timing: "estimated-step"`. Its groups and transitions are audit evidence, not real-time measurements of word processing.
 
 All public source spans are zero-based, half-open **UTF-16 code-unit** offsets into `passage`. This is the unit used by JavaScript strings, not UTF-8 bytes or Python Unicode-code-point indexes. The original substring must exactly equal the supplied source text or label. Earlier evidence must precede or fall within the current reading point; future source evidence is invalid.

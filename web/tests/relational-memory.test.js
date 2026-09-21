@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateAnalysis } from '../src/lib/evidence.js';
-import { validateRelationalMemory } from '../src/lib/relational-memory.js';
+import { SUPPORT_GATE, acceptedRelationalUnits, validateRelationalMemory } from '../src/lib/relational-memory.js';
 import { allConceptIds, allEvidenceConceptIds, createScenario, scenarioCount, confirmScenario, mergeUnits, removeUnit, splitUnit } from '../src/lib/scenarios.js';
 import { buildOverview } from '../src/lib/overview.js';
 import { buildMemoryTrace, sourceParts } from '../src/lib/memory-trace.js';
@@ -145,16 +145,61 @@ test('reviewed complete relational evidence is not mistaken for a custom or sour
   assert.doesNotMatch(report,/\[undefined\]/);
 });
 
-test('weak separate decisions remain provisional units and propagate uncertainty to aliases',()=>{
+test('weak separate decisions stay listed for review, leave the count, and propagate uncertainty to aliases',()=>{
   const {analysis,segment,concepts}=fixture();
   segment.judgments.relational_r_s1_c1.confidence=.3;
   segment.relational_memory.decisions[0].confidence=.3;
   segment.relational_memory.decisions.forEach(decision=>{decision.certainty='uncertain';});
   segment.relational_memory.uncertain=true;segment.relational_memory.notes=['Tentative relation.'];
   assert.equal(validateAnalysis(analysis,analysis.passage),analysis);
+  assert.equal(segment.relational_memory.units.length,1);
+  assert.deepEqual(acceptedRelationalUnits(segment,segment.relational_memory),[]);
   const scenario=createScenario(segment,concepts);
-  assert.equal(scenarioCount(scenario,segment),2);
+  assert.equal(scenarioCount(scenario,segment),1);
+  assert(!scenario.units.some(unit=>unit.relational));
   assert.equal(buildOverview(analysis,{s1:confirmScenario(scenario)},3).estimates.average.confidence.level,'low');
+});
+
+test('a flagged weak unit must carry a reason and match the gate the frontend recomputes',()=>{
+  const {analysis,segment}=fixture();
+  segment.judgments.relational_r_s1_c1.confidence=.3;
+  segment.relational_memory.decisions[0].confidence=.3;
+  segment.relational_memory.decisions.forEach(decision=>{decision.certainty='uncertain';});
+  segment.relational_memory.uncertain=true;segment.relational_memory.notes=['Tentative relation.'];
+  const unit=segment.relational_memory.units[0];
+  unit.accepted=false;unit.reason='The separate decision proposing this unit did not pass the support gate.';
+  assert.equal(validateAnalysis(analysis,analysis.passage),analysis);
+  for(const change of [u=>{u.accepted=true;},u=>{delete u.reason;},u=>{u.reason='';},u=>{u.reason=null;}]) {
+    const copy=structuredClone(analysis);change(copy.segments[0].relational_memory.units[0]);
+    assert.throws(()=>validateAnalysis(copy,copy.passage),/connection load/i);
+  }
+  const strong=fixture();
+  strong.segment.relational_memory.units[0].accepted=true;
+  assert.equal(validateAnalysis(strong.analysis,strong.analysis.passage),strong.analysis);
+  assert.equal(acceptedRelationalUnits(strong.segment,strong.segment.relational_memory).length,1);
+  for(const change of [u=>{u.accepted=false;u.reason='Wrongly excluded.';},u=>{u.reason='Accepted units carry no reason.';}]) {
+    const copy=structuredClone(strong.analysis);change(copy.segments[0].relational_memory.units[0]);
+    assert.throws(()=>validateAnalysis(copy,copy.passage),/connection load/i);
+  }
+});
+
+test('a unit exactly at the support threshold counts and one just below it does not',()=>{
+  assert.deepEqual(SUPPORT_GATE,{confidence:.55,top:.6,margin:.15});
+  const cases=[[.55,.6,true],[.54,.6,false],[.55,.59,false]];
+  for(const [confidence,top,accepted] of cases) {
+    const {analysis,segment,concepts}=fixture();
+    const judgment=segment.judgments.relational_r_s1_c1;
+    judgment.confidence=confidence;
+    judgment.probabilities={separate:top,background:Math.round((1-top)*100)/100,unknown:0,with_group_g1:0};
+    segment.relational_memory.decisions[0].confidence=confidence;
+    if(!accepted) {
+      segment.relational_memory.decisions.forEach(decision=>{decision.certainty='uncertain';});
+      segment.relational_memory.uncertain=true;segment.relational_memory.notes=['Tentative relation.'];
+    }
+    assert.equal(validateAnalysis(analysis,analysis.passage),analysis);
+    assert.equal(acceptedRelationalUnits(segment,segment.relational_memory).length,accepted?1:0);
+    assert.equal(scenarioCount(createScenario(segment,concepts),segment),accepted?2:1);
+  }
 });
 
 test('independent relations may reuse evidence without duplicate lexical ownership',()=>{
@@ -282,14 +327,15 @@ for(const [label,verification] of [
   }
 });
 
-test('initially weak choices require verification and remain uncertain after confirmation',()=>{
+test('initially weak choices require verification and a confirmed weak unit still stays out of the count',()=>{
   const {analysis,segment}=guardedFixture();
   segment.judgments.relational_r_s1_c1.confidence=.3;
   segment.relational_memory.decisions[0].confidence=.3;
   segment.relational_memory.decisions.forEach(decision=>{decision.certainty='uncertain';});
   segment.relational_memory.uncertain=true;segment.relational_memory.notes=['Initial accounting is tentative.'];
   assert.equal(validateAnalysis(analysis,analysis.passage),analysis);
-  assert.equal(buildOverview(analysis,{},3).estimates.average.value,2);
+  assert.equal(buildOverview(analysis,{},3).estimates.average.value,1);
+  assert.equal(buildOverview(analysis,{},3).estimates.average.confidence.level,'low');
   delete segment.judgments.verify_relational_r_s1_c1;
   assert.throws(()=>validateAnalysis(analysis,analysis.passage),/connection load/i);
 });

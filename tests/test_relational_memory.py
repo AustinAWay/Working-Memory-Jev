@@ -1,6 +1,7 @@
 """Relational accounting invariants; model judgments here are mocked, not accuracy evidence."""
 import copy
 import json
+from pathlib import Path
 
 import pytest
 
@@ -10,7 +11,7 @@ from backend.extraction import extract_passage
 from backend.jev import check_request_size, split_request
 from backend.relational_memory import (
     assemble_relational_memory, build_relational_request, propose_relational_memory,
-    MAX_GROUP_OPTIONS, MAX_RELATION_OPTIONS,
+    MAX_GROUP_OPTIONS, MAX_RELATION_OPTIONS, UNACCEPTED_UNIT_NOTE,
 )
 
 PROFILE = {'goal': 'Explain the relationships.', 'known_concepts': 'Everyday vocabulary only.',
@@ -187,9 +188,48 @@ def test_weak_valid_choice_and_group_uncertainty_propagate_without_fabricating_u
     assert result['assessable'] is True and result['uncertain'] is True
     assert all(d['certainty'] == 'uncertain' for d in result['decisions'])
     result = assemble(segment, proposals, [judgment('separate', .2), 'with_relation_' + proposals[0]['id']])
-    assert len(result['units']) == 1
-    assert result['decisions'][0]['confidence'] == .2
+    assert len(result['units']) == 1  # Listed for review, not counted.
+    assert result['units'][0]['accepted'] is False
+    assert 'did not pass the support gate' in result['units'][0]['reason']
+    assert result['decisions'][0]['role'] == 'separate' and result['decisions'][0]['confidence'] == .2
     assert all(d['certainty'] == 'uncertain' for d in result['decisions'])
+    assert result['assessable'] is True and result['uncertain'] is True
+    assert UNACCEPTED_UNIT_NOTE in result['notes']
+
+
+def gated(choice, confidence, top, options=('separate', 'background')):
+    return {'type': 'choice', 'choice': choice, 'confidence': confidence,
+            'probabilities': {option: top if option == choice else round(1 - top, 2) for option in options}}
+
+
+def test_unit_exactly_at_the_support_threshold_is_accepted_and_just_below_is_not():
+    data, segment = fixture()
+    proposals = propose_relational_memory(segment, data['concepts'])
+    at_threshold = assemble(segment, proposals, [gated('separate', .55, .6), 'background'])
+    assert at_threshold['units'][0]['accepted'] is True and 'reason' not in at_threshold['units'][0]
+    assert at_threshold['decisions'][0]['certainty'] == 'supported'
+    assert UNACCEPTED_UNIT_NOTE not in at_threshold['notes']
+    for weak in (gated('separate', .54, .6), gated('separate', .55, .59)):
+        below = assemble(segment, proposals, [weak, 'background'])
+        assert below['units'][0]['accepted'] is False
+        assert below['units'][0]['reason'].startswith('The separate decision proposing this unit did not pass the support gate')
+        assert below['decisions'][0]['role'] == 'separate' and below['decisions'][0]['certainty'] == 'uncertain'
+        assert UNACCEPTED_UNIT_NOTE in below['notes']
+
+
+def test_saved_osmosis_response_lists_its_weak_extra_unit_without_counting_it():
+    saved = json.loads(Path(__file__).resolve().parents[1].joinpath('web/tests/fixtures/provisional-osmosis.json').read_text())
+    segment = next(item for item in saved['segments'] if item['id'] == 's2')
+    result = assemble_relational_memory(segment, segment['relational_memory']['proposals'], segment['judgments'],
+                                        _supported, require_confirmation=True)
+    assert [unit['id'] for unit in result['units']] == ['relunit_r_s2_c3']
+    unit = result['units'][0]
+    assert unit['accepted'] is False
+    assert unit['reason'] == ('The separate decision proposing this unit did not pass the support gate '
+                              '(confidence 0.22, top probability 0.37); the unit is shown for review and excluded from the count.')
+    assert sum(unit['accepted'] for unit in result['units']) == 0
+    assert len(segment['suggested_units']) + sum(unit['accepted'] for unit in result['units']) == 2  # Was 3 before the gate.
+    assert UNACCEPTED_UNIT_NOTE in result['notes']
 
 
 def test_background_reassessment_releases_prior_relation_without_accumulation():

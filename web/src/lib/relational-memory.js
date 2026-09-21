@@ -1,6 +1,8 @@
 import { RELATION_LABELS, validateSemanticConnections } from './semantic-connections.js';
 
 export const RELATIONAL_MEMORY_VERSION = 'relational-memory-v1';
+/** Mirrors the backend support gate: a decision, and any extra unit it proposes, counts only past all three. */
+export const SUPPORT_GATE = Object.freeze({confidence:.55,top:.6,margin:.15});
 const bases = new Set(['predicate','coverage',...Object.keys(RELATION_LABELS)]);
 const verificationOptions = new Set(['confirmed','contradicted','unknown']);
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -25,8 +27,19 @@ function auditAnswer(answer, options) {
   if (Math.abs(values.reduce((sum,value)=>sum+value,0)-1)>(rounded?Math.min(.03,values.length*.005)+1e-8:1e-4)) fail();
   values.sort((a,b)=>b-a);
   if (answer.probabilities[answer.choice]+1e-7<values[0]) fail();
-  return {choice:answer.choice,confidence:answer.confidence,supported:answer.confidence>=.55
-    && answer.probabilities[answer.choice]>=.6 && values[0]-values[1]>=.15};
+  return {choice:answer.choice,confidence:answer.confidence,supported:passesGate(answer)};
+}
+
+function passesGate(answer) {
+  if (answer?.type!=='choice') return false;
+  const values=Object.values(answer.probabilities).toSorted((a,b)=>b-a);
+  return answer.confidence>=SUPPORT_GATE.confidence && answer.probabilities[answer.choice]>=SUPPORT_GATE.top
+    && values[0]-(values[1] ?? 0)>=SUPPORT_GATE.margin;
+}
+
+/** A listed unit counts only when the separate decision that proposed it passes the gate; older responses without an `accepted` flag are judged the same way. */
+export function acceptedRelationalUnits(segment, data) {
+  return (data?.units || []).filter(unit=>passesGate(segment.judgments?.[`relational_${unit.id.slice('relunit_'.length)}`]));
 }
 
 /** Relation evidence can be reused; it never transfers lexical ownership. */
@@ -109,7 +122,8 @@ export function validateRelationalMemory(segment, concepts) {
     uncertain ||= !supported;
     proposals.set(proposal.id,proposal); decisions.set(proposal.id,decision); resolutions.set(proposal.id,resolution);
     if (resolution?.kind==='relation') {
-      if (!expectedUnits.has(resolution.id)) expectedUnits.set(resolution.id,{proposalIds:[],evidenceIds:new Set(),connectionKeys:new Set()});
+      // Only the root separate decision decides acceptance; aliases add evidence, not support.
+      if (!expectedUnits.has(resolution.id)) expectedUnits.set(resolution.id,{proposalIds:[],evidenceIds:new Set(),connectionKeys:new Set(),accepted:answer.supported});
       const unit=expectedUnits.get(resolution.id);
       unit.proposalIds.push(proposal.id);
       proposal.evidence_concept_ids.forEach(id=>unit.evidenceIds.add(id));
@@ -141,6 +155,10 @@ export function validateRelationalMemory(segment, concepts) {
     if (!record(unit) || !expected || unit.id!==`relunit_${root}` || unitIds.has(unit.id)
       || groups.has(unit.id) || unit.label!==proposals.get(root).label || !equalSet(unit.proposal_ids,expected.proposalIds)
       || !equalSet(unit.evidence_concept_ids,[...expected.evidenceIds]) || !equalSet(unit.connection_keys,[...expected.connectionKeys])) fail();
+    // Current responses flag acceptance and explain an excluded unit; older ones carry neither.
+    const flagged=Object.hasOwn(unit,'accepted');
+    if ((flagged && unit.accepted!==expected.accepted) || Object.hasOwn(unit,'reason')!==(flagged && !unit.accepted)
+      || (Object.hasOwn(unit,'reason') && (typeof unit.reason!=='string' || !unit.reason.trim()))) fail();
     unitIds.add(unit.id);
   }
   if (segment.reading_trace) {
