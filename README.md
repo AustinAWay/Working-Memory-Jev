@@ -64,7 +64,7 @@ At each reading step, the current score counts **primary Jev groups plus accepte
 
 Confidence is **Low**, **Moderate**, or **Unavailable**, based on evidence and review rules. It is not an empirically calibrated percentage. Source highlighting can be exact even when the semantic judgment is wrong. The supported scope is English instructional prose; formulas, code, ambiguous references, implicit prerequisites, and incorrect learner assumptions can produce poor results.
 
-Current versions: Jev `jev-1.13.0`; prompt `passage-2026-09-21.1`; frontend scoring `relational-provisional-counts-v2`. The [architecture guide](docs/architecture.md) explains the full pipeline and the distinction between primary estimates and complete relationship accounting.
+Current versions: Jev `jev-1.13.0`; prompt `passage-2026-09-21.2`; frontend scoring `relational-provisional-counts-v2`. The [architecture guide](docs/architecture.md) explains the full pipeline and the distinction between primary estimates and complete relationship accounting.
 
 ## Documentation
 

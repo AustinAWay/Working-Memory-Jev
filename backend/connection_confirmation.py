@@ -30,7 +30,10 @@ AUDIT_RULES = {
         'carries with person or parcel can qualify, but person with parcel does not. '
         'Read the real word usage: a mistaken parser verb tag cannot make an entity noun a predicate. '
         'A prepositional argument can qualify when one endpoint names the governing action and the text directly attaches the other endpoint to it. '
-        'Reject an association that requires replacing either endpoint with its neighboring predicate.'
+        'When the only verb between the endpoints is a bare linking verb (is, are, was, becomes), the subject noun that names the state or event '
+        '(movement, growth, pressure) counts as the predicate and its stated complement, location, direction, or recipient counts as the argument: '
+        'in "net water movement is toward the side", movement with the side qualifies. '
+        'Reject an association that requires replacing either endpoint with a different, contentful predicate elsewhere in the sentence.'
     ),
     'property': (
         'One exact endpoint must itself express the attribute, description, quality, or value directly assigned to the other endpoint. '
@@ -43,6 +46,8 @@ AUDIT_RULES = {
         'The source must explicitly make the state or event anchored by one endpoint a condition for the outcome anchored by the other. '
         'Use the source clauses to resolve the stated state of the named entity or the stated action; do not substitute a different entity. '
         'A participant can anchor its explicitly described condition, but it must be THAT participant and THAT condition. '
+        'The condition endpoint may be the word that states the condition (empty in "if the tray is empty", equal in "if pressure is equal"), '
+        'and the outcome endpoint may be the outcome action or the thing that action is done to (START in "press START", movement in "movement is toward the side"). '
         'Two bare auxiliary or linking verbs (such as is paired with is, or has paired with is) do not identify the meaningful condition and outcome. '
         'Reject a bare auxiliary-to-auxiliary pair even when their larger clauses have a conditional relationship. '
         'A familiar topic, shared vocabulary, ordinary participant relation, temporal succession, or a merely possible prerequisite is insufficient.'

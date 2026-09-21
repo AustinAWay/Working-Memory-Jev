@@ -6,7 +6,7 @@ from .errors import AnalysisError
 from .jev import check_request_size
 
 
-PROMPT_VERSION = 'passage-2026-09-21.1'
+PROMPT_VERSION = 'passage-2026-09-21.2'
 BROAD_EVIDENCE_VERSION = 'whole-clause-v1'
 # Official Choice reference: https://docs.typesafe.ai/primitives/choice
 MAX_CHOICE_OPTIONS = 255

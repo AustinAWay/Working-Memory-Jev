@@ -638,7 +638,7 @@ def test_feature_questions_distinguish_referent_ambiguity_from_knowledge_gaps():
         assert 'reference ambiguity alone' in instructions
         assert 'independent' in instructions
     from backend.prompts import PROMPT_VERSION
-    assert PROMPT_VERSION == 'passage-2026-09-21.1'
+    assert PROMPT_VERSION == 'passage-2026-09-21.2'
 
 
 @pytest.mark.asyncio

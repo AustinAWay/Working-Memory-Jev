@@ -15,7 +15,7 @@ Passage is an experimental Jev-powered teaching review tool. Current guides desc
 | [Research and practical use](research-and-use.md) | How to supply learner context and interpret estimates |
 | [Provisional estimates](provisional-estimates.md) | Current behavior when usable Jev primary groups coexist with unresolved relationship checks |
 
-The selected prompt is `passage-2026-09-21.1`. Current frontend scoring uses `relational-provisional-counts-v2`: primary Jev groups plus accepted extra relationship units, with Low confidence and provisional labels when supplementary accounting is unresolved. Missing primary analysis still has no automatic count.
+The selected prompt is `passage-2026-09-21.2`. Current frontend scoring uses `relational-provisional-counts-v2`: primary Jev groups plus accepted extra relationship units, with Low confidence and provisional labels when supplementary accounting is unresolved. Missing primary analysis still has no automatic count.
 
 ## Repository policies
 
