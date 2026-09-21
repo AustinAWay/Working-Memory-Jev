@@ -55,9 +55,12 @@ export function validateAnalysis(result, passage) {
     throw new Error('The reading grade could not be verified. Please try again.');
   }
   const conceptIds = new Set(result.concepts.map(concept => concept.id));
-  const promptRevision=/^passage-2026-09-17\.(\d+)$/.exec(result.meta.prompt_version || '');
-  const relationalRequired=promptRevision && Number(promptRevision[1])>=11;
-  const relationalConfirmationRequired=promptRevision && Number(promptRevision[1])>=13;
+  // Prompt families are dated; every family after 2026-09-17 keeps its envelope requirements.
+  const promptRevision=/^passage-(\d{4}-\d{2}-\d{2})\.(\d+)$/.exec(result.meta.prompt_version || '');
+  const promptAtLeast=(date,revision)=>Boolean(promptRevision)
+    && (promptRevision[1]>date || (promptRevision[1]===date && Number(promptRevision[2])>=revision));
+  const relationalRequired=promptAtLeast('2026-09-17',11);
+  const relationalConfirmationRequired=promptAtLeast('2026-09-17',13);
   const segmentIds = new Set(result.segments.map(segment => segment.id));
   const sentenceIds = new Set(result.sentences.map(sentence => sentence.id));
   if (conceptIds.size !== result.concepts.length || segmentIds.size !== result.segments.length || sentenceIds.size !== result.sentences.length) {

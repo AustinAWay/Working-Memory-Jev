@@ -225,3 +225,23 @@ def test_postnominal_numeric_identifiers_stay_with_their_named_entity():
     labels = {item['label'] for item in result['concepts']}
     assert {'component 0', 'component 1', 'component 2'} <= labels
     assert not {'component', '0', '1', '2'} & labels
+
+
+@pytest.mark.parametrize(('text', 'expected'), [
+    ('x is 3, y is 5, add them.', {'x', 'y', '3', '5', 'them'}),
+    ('Let x be 4 and y be 6.', {'x', 'y', '4', '6'}),
+    ('Set a to 3. Then b is 9.', {'a', 'b', '3', '9'}),
+])
+def test_single_letter_variables_bound_by_a_copula_or_assignment_are_candidates(text, expected):
+    result = extract_passage(text)
+    labels = {item['label'] for item in result['concepts'] if item['kind'] == 'concept'}
+    assert expected <= labels
+    for item in result['concepts']:
+        assert js_slice(text, item['start'], item['end']) == item['label']
+
+
+def test_articles_and_ordinary_letters_are_not_variables():
+    result = extract_passage('A cup is on a mat. I am ready. Plan B is set.')
+    labels = {item['label'] for item in result['concepts']}
+    assert {'A cup', 'a mat', 'I', 'Plan B'} <= labels
+    assert not {'A', 'a', 'B'} & labels

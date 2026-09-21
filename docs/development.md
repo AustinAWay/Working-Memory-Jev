@@ -124,9 +124,9 @@ The existing [evaluation history](relational-verification.md) includes semantic 
 
 ## Safely change prompts or scoring
 
-Primary prompt revision lives in `backend/prompts.py` as `PROMPT_VERSION`; the selected revision is `passage-2026-09-17.14`. The frontend score method is separately versioned as `relational-provisional-counts-v2`. A frontend availability fix does not imply the Jev prompt changed.
+Primary prompt revision lives in `backend/prompts.py` as `PROMPT_VERSION`; the selected revision is `passage-2026-09-21.1`. The frontend score method is separately versioned as `relational-provisional-counts-v2`. A frontend availability fix does not imply the Jev prompt changed.
 
-Treat the backend and browser schemas as one contract. Update tests and validators together when changing question options, group decisions, proof references, relationship units, or exports. The frontend currently recognizes the `passage-2026-09-17.<revision>` family: revisions 11 and above require the relationship envelope, and revisions 13 and above require confirmation metadata. A new naming family needs an explicit compatibility decision rather than accidentally bypassing these checks.
+Treat the backend and browser schemas as one contract. Update tests and validators together when changing question options, group decisions, proof references, relationship units, or exports. The frontend recognizes the dated `passage-<YYYY-MM-DD>.<revision>` families: `2026-09-17` revisions 11 and above require the relationship envelope, revisions 13 and above require confirmation metadata, and every later-dated family (such as `passage-2026-09-21.1`) requires both. A differently shaped name needs an explicit compatibility decision rather than accidentally bypassing these checks.
 
 Preserve these invariants:
 
