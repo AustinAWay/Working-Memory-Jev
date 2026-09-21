@@ -12,6 +12,15 @@ from backend.prompts import build_request, FEATURES, _fit_individual_questions
 PROFILE = {'goal': 'Understand which components to compare.', 'known_concepts': 'The learner knows components, water, and membranes.', 'presentation': 'visible'}
 
 
+@pytest.fixture(autouse=True)
+def legacy_request_cap(monkeypatch):
+    # The dense inputs below are sized against the original 28,000-byte cap so
+    # that compaction and broadening boundaries stay exercised; the mechanism
+    # is cap-relative and unchanged by the larger live-verified cap.
+    from backend import jev
+    monkeypatch.setattr(jev, 'MAX_REQUEST_BYTES', 28000)
+
+
 def dense_input(count):
     prefix = 'Water enters a membrane. '
     clause = 'Compare ' + ', '.join(f'component {index}' for index in range(count)) + '.'

@@ -451,6 +451,8 @@ async def _analyze(payload, api_key, started):
         responses.extend(repair_confirmation_responses)
         request_count = client.request_count
         invalid_response_retries = getattr(client, 'invalid_response_retries', 0)
+        samples_per_question = getattr(client, 'samples_per_question', 1)
+        sample_agreement = getattr(client, 'sample_agreement', None)
     attach_reading_traces(segments, concepts)
     unavailable_count = sum(answer.get('type') == 'unavailable' for segment in segments for answer in segment['judgments'].values())
     if unavailable_count:
@@ -463,5 +465,5 @@ async def _analyze(payload, api_key, started):
         warnings.append('TypeSafe did not report complete token usage; unknown usage and cost are shown as unavailable, not zero.')
     if invalid_response_retries:
         warnings.append('Invalid or missing service decisions were retried. Only validated answers are used; any unresolved decisions are explicitly unavailable.')
-    usage.update({'request_count': request_count, 'invalid_response_retries': invalid_response_retries, 'estimated_cost_usd': round(usage['input_tokens'] * INPUT_USD_PER_MILLION / 1_000_000, 8) if usage['input_tokens'] is not None else None, 'seconds': round(time.monotonic() - started, 3)})
+    usage.update({'request_count': request_count, 'invalid_response_retries': invalid_response_retries, 'samples_per_question': samples_per_question, 'sample_agreement': sample_agreement, 'estimated_cost_usd': round(usage['input_tokens'] * INPUT_USD_PER_MILLION / 1_000_000, 8) if usage['input_tokens'] is not None else None, 'seconds': round(time.monotonic() - started, 3)})
     return {'id': str(uuid.uuid4()), 'passage': payload['passage'], 'profile': {**{key: payload[key] for key in ('goal', 'known_concepts', 'presentation')}, 'reading_grade': payload.get('reading_grade', 6)}, 'sentences': extracted['sentences'], 'segments': segments, 'concepts': concepts, 'usage': usage, 'warnings': list(dict.fromkeys(warnings)), 'meta': {'model': MODEL, 'prompt_version': PROMPT_VERSION, 'parser': extracted['parser'], 'unvalidated': True, 'unavailable_decision_count': unavailable_count, 'coverage_limited': bool(coverage_notes), 'coverage_notes': list(dict.fromkeys(coverage_notes))}}

@@ -4,9 +4,16 @@ import json
 import httpx
 import pytest
 from backend.errors import AnalysisError
-from backend.jev import JevClient, MODEL, validate_response
+from backend.jev import JevClient, MODEL, MAX_REQUEST_BYTES, SAMPLES_ENV, validate_response, samples_per_question
 
 QUESTIONS = {'q': {'type': 'choice', 'instructions': 'Decide.', 'criteria': {'present': 'Evidence', 'none': 'No evidence', 'unknown': 'Uncertain'}}}
+
+
+@pytest.fixture(autouse=True)
+def single_sample(monkeypatch):
+    # The legacy adapter tests describe one request per evaluate. Sampling
+    # tests below override this with an explicit ``samples`` argument.
+    monkeypatch.setenv(SAMPLES_ENV, '1')
 
 
 def wire(choice='none'):
@@ -132,7 +139,7 @@ def test_rounding_tolerance_does_not_allow_bad_sums(probabilities):
 def test_request_splitting_preserves_all_questions_and_shared_state():
     from backend.jev import split_request, check_request_size
     state = {'passage_prefix': 'Exact source. 😀', 'learner_profile': {'known_concepts': 'unknown'}}
-    questions = {f'q{i}': {**QUESTIONS['q'], 'instructions': 'Decide about this supplied candidate. ' * 70} for i in range(30)}
+    questions = {f'q{i}': {**QUESTIONS['q'], 'instructions': 'Decide about this supplied candidate. ' * 70} for i in range(80)}
     chunks = split_request(state, questions)
     assert len(chunks) > 1
     flattened = [key for chunk_state, chunk in chunks for key in chunk]
@@ -147,8 +154,161 @@ def test_request_splitting_preserves_all_questions_and_shared_state():
 def test_single_question_that_cannot_fit_is_rejected():
     from backend.jev import split_request
     with pytest.raises(AnalysisError) as exc:
-        split_request({'passage_prefix': 'x' * 30000}, QUESTIONS)
+        split_request({'passage_prefix': 'x' * 100000}, QUESTIONS)
     assert exc.value.code == 'context_limit'
+
+
+def test_request_cap_boundary_is_96000_bytes():
+    from backend.jev import check_request_size
+    assert MAX_REQUEST_BYTES == 96000
+    overhead = len(json.dumps({'model': MODEL, 'state': {'passage_prefix': ''}, 'questions': QUESTIONS}).encode('utf-8'))
+    check_request_size({'passage_prefix': 'x' * (MAX_REQUEST_BYTES - overhead)}, QUESTIONS)
+    with pytest.raises(AnalysisError) as exc:
+        check_request_size({'passage_prefix': 'x' * (MAX_REQUEST_BYTES - overhead + 1)}, QUESTIONS)
+    assert exc.value.code == 'context_limit'
+
+
+@pytest.mark.parametrize(('raw', 'expected'), [(None, 2), ('', 2), ('1', 1), ('3', 3), ('0', 1), ('9', 5), ('two', 2)])
+def test_sample_count_env_is_clamped_with_default_two(monkeypatch, raw, expected):
+    if raw is None:
+        monkeypatch.delenv(SAMPLES_ENV, raising=False)
+    else:
+        monkeypatch.setenv(SAMPLES_ENV, raw)
+    assert samples_per_question() == expected
+
+
+def sampled_wire(probabilities, choice=None):
+    choice = choice or max(probabilities, key=probabilities.get)
+    n = len(probabilities)
+    return {'model': MODEL, 'answers': {'q': {'type': 'choice', 'choice': choice, 'probabilities': probabilities, 'confidence': (n * max(probabilities.values()) - 1) / (n - 1)}}, 'usage': {'input_tokens': 100, 'output_tokens': 10}}
+
+
+@pytest.mark.asyncio
+async def test_two_samples_are_averaged_with_argmax_and_documented_confidence():
+    bodies = [sampled_wire({'present': .70, 'none': .20, 'unknown': .10}), sampled_wire({'present': .40, 'none': .50, 'unknown': .10})]
+    requests = []
+
+    def handler(request):
+        requests.append(json.loads(request.content))
+        return httpx.Response(200, json=bodies[len(requests) - 1])
+
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(handler), samples=2) as client:
+        result = await client.evaluate({'passage_prefix': 'Exact source. 😀'}, QUESTIONS)
+    answer = result['answers']['q']
+    assert set(answer) == {'type', 'choice', 'confidence', 'probabilities'}
+    assert answer['probabilities'] == {'present': .55, 'none': .35, 'unknown': .10}
+    assert answer['choice'] == 'present'
+    assert answer['confidence'] == pytest.approx((3 * .55 - 1) / 2)
+    assert result['unavailable'] == {}
+    assert result['usage'] == {'input_tokens': 200, 'output_tokens': 20}
+    assert client.request_count == 2
+    assert client.samples_per_question == 2
+    assert client.sample_agreement == .5  # one of two argmaxes matched 'present'
+    assert requests[0] == requests[1]
+    validate_response({'model': MODEL, 'answers': result['answers']}, QUESTIONS)
+
+
+@pytest.mark.asyncio
+async def test_aggregated_probabilities_are_renormalized_to_sum_one():
+    bodies = [sampled_wire({'present': .55, 'none': .22, 'unknown': .22}), sampled_wire({'present': .60, 'none': .19, 'unknown': .20})]
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(200, json=bodies[len(calls) - 1])
+
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(handler), samples=2) as client:
+        result = await client.evaluate({}, QUESTIONS)
+    probabilities = result['answers']['q']['probabilities']
+    assert sum(probabilities.values()) == pytest.approx(1.0, abs=1e-9)
+    assert all(round(p, 4) == p for p in probabilities.values())
+    assert result['answers']['q']['choice'] == 'present'
+    validate_response({'model': MODEL, 'answers': result['answers']}, QUESTIONS)
+
+
+@pytest.mark.asyncio
+async def test_one_unavailable_sample_falls_back_to_the_valid_sample():
+    malformed = wire('present')
+    malformed['answers']['q']['choice'] = 'none'  # contradicts the distribution
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        # Whichever sample sends first is valid; the other is malformed on both attempts.
+        return httpx.Response(200, json=wire('present') if len(calls) == 1 else malformed)
+
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(handler), samples=2) as client:
+        result = await client.evaluate({}, QUESTIONS)
+    assert result['answers']['q']['choice'] == 'present'
+    assert result['answers']['q']['probabilities'] == {'present': 1.0, 'none': 0.0, 'unknown': 0.0}
+    assert result['unavailable'] == {}
+    assert client.sample_agreement == 1.0
+    assert client.invalid_response_retries == 1
+    assert client.request_count == 3
+
+
+@pytest.mark.asyncio
+async def test_question_is_unavailable_only_when_every_sample_leaves_it_unavailable():
+    malformed = wire()
+    malformed['answers']['q']['choice'] = 'present'
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(lambda _: httpx.Response(200, json=malformed)), samples=2) as client:
+        result = await client.evaluate({}, QUESTIONS)
+    assert result['answers'] == {}
+    assert result['unavailable'] == {'q': 'choice_not_maximal'}
+    assert result['usage'] == {'input_tokens': 400, 'output_tokens': 40}
+    assert client.request_count == 4
+    assert client.invalid_response_retries == 2
+    assert client.sample_agreement is None
+
+
+@pytest.mark.asyncio
+async def test_agreement_is_the_mean_over_questions_of_matching_sample_fractions():
+    questions = {'a': copy.deepcopy(QUESTIONS['q']), 'b': copy.deepcopy(QUESTIONS['q'])}
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        if len(calls) == 1:
+            answers = {'a': sampled_wire({'present': .9, 'none': .1, 'unknown': 0.0})['answers']['q'], 'b': sampled_wire({'present': .6, 'none': .4, 'unknown': 0.0})['answers']['q']}
+        else:
+            answers = {'a': sampled_wire({'present': .8, 'none': .2, 'unknown': 0.0})['answers']['q'], 'b': sampled_wire({'present': .3, 'none': .7, 'unknown': 0.0})['answers']['q']}
+        return httpx.Response(200, json={'model': MODEL, 'answers': answers, 'usage': {'input_tokens': 100, 'output_tokens': 10}})
+
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(handler), samples=2) as client:
+        result = await client.evaluate({}, questions)
+    assert result['answers']['a']['choice'] == 'present'
+    assert result['answers']['b']['choice'] == 'none'  # mean .45 vs .55
+    assert client.agreement_fractions == [1.0, .5]
+    assert client.sample_agreement == .75
+
+
+@pytest.mark.asyncio
+async def test_request_count_is_samples_times_batches_and_hard_errors_propagate():
+    calls = []
+
+    def handler(request):
+        calls.append(1)
+        return httpx.Response(200, json=wire())
+
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(handler), samples=3) as client:
+        await asyncio.gather(client.evaluate({'batch': 1}, QUESTIONS), client.evaluate({'batch': 2}, QUESTIONS))
+        assert client.request_count == len(calls) == 6
+        assert client.sample_agreement == 1.0
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(lambda _: httpx.Response(401)), samples=2) as client:
+        with pytest.raises(AnalysisError) as exc:
+            await client.evaluate({}, QUESTIONS)
+        assert exc.value.code == 'upstream_auth'
+
+
+@pytest.mark.asyncio
+async def test_single_sample_keeps_wire_values_and_reports_no_agreement():
+    body = wire()
+    body['answers']['q']['probabilities'] = {'present': .01, 'none': .98, 'unknown': 0.0}
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(lambda _: httpx.Response(200, json=body)), samples=1) as client:
+        result = await client.evaluate({}, QUESTIONS)
+    assert result['answers']['q']['probabilities'] == {'present': .01, 'none': .98, 'unknown': 0.0}
+    assert client.samples_per_question == 1
+    assert client.sample_agreement is None
 
 
 @pytest.mark.parametrize(('reason', 'mutate'), [

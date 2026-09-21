@@ -46,7 +46,7 @@ The first phase asks about familiarity, vocabulary, prerequisites, references, c
 
 Every current candidate receives the applicable source decisions. Earlier candidate selection is bounded: at most 12 earlier occurrences, prioritizing same-sentence conditional context, phrase overlap, and recency. Grouping offers at most 24 earlier anchors; relationship accounting offers at most 32 groups and 24 earlier relationship proposals. Size fitting can reduce offered aliases or localization precision, with coverage notes. The full available prefix still informs the judgments. These bounds can miss a valid long-distance dependency or representation.
 
-Question batches share their complete state and are split to fit the 28,000-byte request cap. More than 100 candidates no longer causes an arbitrary occurrence-limit failure. A single question whose full required context does not fit is rejected rather than silently truncating the passage.
+Question batches share their complete state and are split to fit the 96,000-byte request cap (live-verified on 2026-09-21: 96,470-byte and 247,008-byte batches answered identically to small batches). More than 100 candidates no longer causes an arbitrary occurrence-limit failure. A single question whose full required context does not fit is rejected rather than silently truncating the passage.
 
 ## Three different kinds of structure
 
@@ -89,7 +89,8 @@ The frontend validates the original text, unique IDs, source spans, sentence mem
 - A Jev answer must have the requested model, exact choice type and option keys, finite probabilities, a valid probability sum, a maximal selected choice, and valid confidence and usage fields.
 - Probability sums tolerate the provider's two-decimal rounding envelope, capped at 0.03; raw values are retained. The adapter does not normalize malformed distributions into valid answers.
 - Invalid answer siblings are isolated only inside a trustworthy response envelope. Valid siblings survive; unresolved answers are retried once with unchanged context, then explicitly marked unavailable. Invalid envelopes cannot supply trusted usage.
-- Each Jev call has a 20-second deadline and at most two transport/invalid-response attempts in total. A supported short rate-limit delay may consume the retry; arbitrary failures are not retried indefinitely.
+- Jev answers vary between identical requests, so each batch is sent `PASSAGE_JEV_SAMPLES` times (default 2, range 1 to 5) concurrently. Per-option probabilities are averaged over the valid samples, the choice is the argmax of the mean, and confidence is recomputed from the mean with the provider's `(n*max-1)/(n-1)` formula. A question is unavailable only when every sample left it unavailable. The reported `sample_agreement` is the mean fraction of samples that agreed with the aggregated choice.
+- Each sample of a Jev call has a 20-second deadline and at most two transport/invalid-response attempts in total. A supported short rate-limit delay may consume the retry; arbitrary failures are not retried indefinitely. A hard error (auth, timeout, connection, busy after retry) in any sample fails the analysis.
 - At most two analyses run locally, sharing at most four concurrent upstream calls. The analysis deadline is 300 seconds; the HTTP wrapper allows 305 seconds for cleanup. Client disconnects cancel outstanding work.
 - Only the built index and `/assets` are served. Private configuration, source, and documentation are not static routes. Host and origin checks restrict browser access to the local application.
 

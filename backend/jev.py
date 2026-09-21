@@ -3,6 +3,7 @@ import asyncio
 import json
 import logging
 import math
+import os
 from enum import Enum
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
@@ -13,7 +14,12 @@ from .errors import AnalysisError
 MODEL = 'jev-1.13.0'
 ENDPOINT = 'https://api.typesafe.ai/v1/systemone'
 CALL_TIMEOUT_SECONDS = 20
-MAX_REQUEST_BYTES = 28000
+# Live-verified 2026-09-21: 96,470-byte (29 questions) and 247,008-byte
+# (49 questions) batches returned 200 in under 0.7 s with choices identical
+# to small batches. 96,000 keeps a wide margin below the larger observed size.
+MAX_REQUEST_BYTES = 96000
+SAMPLES_ENV = 'PASSAGE_JEV_SAMPLES'
+DEFAULT_SAMPLES, MIN_SAMPLES, MAX_SAMPLES = 2, 1, 5
 INPUT_USD_PER_MILLION = 0.042  # https://docs.typesafe.ai/models, checked 2026-09-17.
 logger = logging.getLogger(__name__)
 
@@ -137,8 +143,9 @@ def check_request_size(state, questions):
 def split_request(state: dict, questions: dict) -> list[tuple[dict, dict]]:
     """Partition independent questions without changing their state or wording.
 
-    Every single question is preflighted first. A long set can therefore be
-    delivered in full; only a question that cannot fit with its state is rejected.
+    Every single question is preflighted first against the 96,000-byte cap. A
+    long set can therefore be delivered in full; only a question that cannot
+    fit with its state is rejected.
     """
     if not questions:
         check_request_size(state, questions)
@@ -177,14 +184,65 @@ def _retry_seconds(header, fallback):
     return fallback
 
 
+def samples_per_question() -> int:
+    """Read the self-consistency sample count from the environment, clamped to [1, 5]."""
+    raw = os.environ.get(SAMPLES_ENV, '').strip()
+    try:
+        value = int(raw) if raw else DEFAULT_SAMPLES
+    except ValueError:
+        value = DEFAULT_SAMPLES
+    return min(MAX_SAMPLES, max(MIN_SAMPLES, value))
+
+
+def _confidence(probabilities: dict) -> float:
+    # TypeSafe's documented formula, (n*max-1)/(n-1), applied to the mean.
+    n = len(probabilities)
+    if n < 2:
+        return 1.0
+    return round(min(1.0, max(0.0, (n * max(probabilities.values()) - 1) / (n - 1))), 4)
+
+
+def _aggregate_answers(answers: list[dict], question: dict) -> tuple[dict, float]:
+    """Average valid samples of one question into a single wire-shaped answer.
+
+    Returns the answer and the fraction of samples whose argmax equals the
+    aggregated choice. Rounded options are renormalized so they sum to exactly
+    1, and the choice is recomputed from the final distribution, so it is
+    always maximal and downstream validation is unchanged.
+    """
+    options = list(question['criteria'])
+    means = {option: sum(answer['probabilities'][option] for answer in answers) / len(answers) for option in options}
+    total = sum(means.values())
+    means = {option: value / total if total > 0 else 1 / len(options) for option, value in means.items()}
+    leader = max(options, key=means.get)
+    rounded = {option: round(means[option], 4) for option in options if option != leader}
+    rounded[leader] = round(1 - sum(rounded.values()), 4)
+    probabilities = {option: rounded[option] for option in options}
+    choice = max(options, key=probabilities.get)
+    agreement = sum(answer['choice'] == choice for answer in answers) / len(answers)
+    return {'type': 'choice', 'choice': choice, 'confidence': _confidence(probabilities), 'probabilities': probabilities}, agreement
+
+
+async def _gather_or_cancel(tasks):
+    try:
+        return await asyncio.gather(*tasks)
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        raise
+
+
 class JevClient:
-    def __init__(self, api_key: str, *, transport=None, retry_delay: float = 0.75):
+    def __init__(self, api_key: str, *, transport=None, retry_delay: float = 0.75, samples: int | None = None):
         if not isinstance(api_key, str) or not api_key.strip():
             raise AnalysisError('key_missing', 'The server has no TypeSafe API key configured.', 503)
         self._client = httpx.AsyncClient(headers={'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}, timeout=httpx.Timeout(CALL_TIMEOUT_SECONDS), follow_redirects=False, trust_env=False, transport=transport, limits=httpx.Limits(max_connections=4, max_keepalive_connections=4))
         self.request_count = 0
         self.invalid_response_retries = 0
         self.retry_delay = retry_delay
+        self.samples_per_question = samples_per_question() if samples is None else min(MAX_SAMPLES, max(MIN_SAMPLES, samples))
+        self.agreement_fractions = []
 
     async def __aenter__(self):
         return self
@@ -192,7 +250,39 @@ class JevClient:
     async def __aexit__(self, *args):
         await self._client.aclose()
 
+    @property
+    def sample_agreement(self):
+        """Mean over aggregated questions of the sample fraction agreeing with the choice; None with one sample."""
+        if self.samples_per_question < 2 or not self.agreement_fractions:
+            return None
+        return round(sum(self.agreement_fractions) / len(self.agreement_fractions), 4)
+
     async def evaluate(self, state: dict, questions: dict) -> dict:
+        """Answer each batch SAMPLES times concurrently and average the valid samples.
+
+        Jev answers are not deterministic. A question is unavailable only when
+        every sample left it unavailable; a hard error in any sample propagates.
+        """
+        check_request_size(state, questions)
+        if self.samples_per_question == 1:
+            return await self._evaluate_once(state, questions)
+        tasks = [asyncio.create_task(self._evaluate_once(state, questions)) for _ in range(self.samples_per_question)]
+        samples = await _gather_or_cancel(tasks)
+        answers, unavailable = {}, {}
+        for key, question in questions.items():
+            valid = [sample['answers'][key] for sample in samples if key in sample['answers']]
+            if not valid:
+                unavailable[key] = next(sample['unavailable'][key] for sample in samples if key in sample['unavailable'])
+                continue
+            answers[key], agreement = _aggregate_answers(valid, question)
+            self.agreement_fractions.append(agreement)
+        usage = {'input_tokens': 0, 'output_tokens': 0}
+        for sample in samples:
+            for field, count in sample['usage'].items():
+                usage[field] = None if usage[field] is None or count is None else usage[field] + count
+        return {'model': MODEL, 'answers': answers, 'usage': usage, 'unavailable': unavailable}
+
+    async def _evaluate_once(self, state: dict, questions: dict) -> dict:
         body = check_request_size(state, questions)
         pending = questions
         answers = {}

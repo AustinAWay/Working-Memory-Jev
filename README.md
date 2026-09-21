@@ -41,7 +41,7 @@ Edit `.env` locally and replace the placeholder with your own key. Keep this fil
 
 Open **http://127.0.0.1:8765**. Keep the server window open; Control-C stops it. On macOS, `Setup.command` installs dependencies and `Start.command` launches the app. Windows commands, configuration precedence, and startup checks are in the [setup guide](docs/setup.md).
 
-The API key stays on the local server. **Analysis sends the passage and learner context to TypeSafe**; localhost does not mean offline inference. One Check can make many Jev requests. Provider pricing, quotas, and billing apply separately; the UI's cost estimate is not an invoice or a promise of free access.
+The API key stays on the local server. **Analysis sends the passage and learner context to TypeSafe**; localhost does not mean offline inference. One Check can make many Jev requests. Jev answers are not deterministic, so each decision batch is sent `PASSAGE_JEV_SAMPLES` times (default 2, range 1 to 5) and the answers are averaged; set `PASSAGE_JEV_SAMPLES=1` in `.env` to halve requests at the cost of noisier decisions. Provider pricing, quotas, and billing apply separately; the UI's cost estimate is not an invoice or a promise of free access.
 
 ## Get a useful analysis
 

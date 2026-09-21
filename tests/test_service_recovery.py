@@ -36,7 +36,8 @@ def test_http_analysis_keeps_valid_results_when_one_provider_decision_conflicts(
                                         'usage': {'input_tokens': 100, 'output_tokens': 10}})
 
     monkeypatch.setattr(server, 'get_api_key', lambda: 'unit-test-key')
-    monkeypatch.setattr(analysis, 'JevClient', lambda key: JevClient(key, transport=httpx.MockTransport(provider)))
+    # One sample per batch keeps the two-attempt accounting this test describes.
+    monkeypatch.setattr(analysis, 'JevClient', lambda key: JevClient(key, transport=httpx.MockTransport(provider), samples=1))
     with TestClient(server.app, base_url='http://127.0.0.1') as client:
         response = client.post('/api/analyze', json={
             'passage': 'Fold the paper. Close the door.', 'goal': 'Follow the instructions.',
