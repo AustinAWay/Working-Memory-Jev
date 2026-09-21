@@ -133,6 +133,12 @@ def _assemble_segment(segment, concepts, response):
             flags.append(flag)
             continue
         item = lookup.get(choice, segment)
+        if kind == 'condition':
+            # The binary condition check is localized by its own follow-up
+            # decision; an unsupported or absent localization keeps the clause.
+            locus = answers.get('condition_locus')
+            if locus is not None and _supported(locus) and locus['choice'] in lookup:
+                item = lookup[locus['choice']]
         # Only a reliable opposing judgment establishes a conflict. A low-
         # confidence familiarity guess must not override supported term evidence.
         if kind == 'terminology' and choice in lookup:

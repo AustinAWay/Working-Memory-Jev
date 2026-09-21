@@ -6,7 +6,7 @@ from .errors import AnalysisError
 from .jev import check_request_size
 
 
-PROMPT_VERSION = 'passage-2026-09-17.14'
+PROMPT_VERSION = 'passage-2026-09-21.1'
 BROAD_EVIDENCE_VERSION = 'whole-clause-v1'
 # Official Choice reference: https://docs.typesafe.ai/primitives/choice
 MAX_CHOICE_OPTIONS = 255
@@ -32,8 +32,13 @@ FEATURES = {
         'A vocabulary flag needs an independent source-supported reason that the relevant word or operation meaning is unfamiliar and unexplained.'
     ),
     'prerequisite': (
-        'Find an unstated prerequisite or inferential step needed to understand the current clause for the learning goal. '
-        'Its necessary background must be absent from both stated learner knowledge and the available explanation. '
+        'Find an unstated prerequisite or inferential step needed to understand the current clause for the learning goal: '
+        'a concept, fact, or relationship the clause relies on that is absent from both the learner notes and the available explanation. '
+        'The learner notes are examples of established knowledge, not its boundary. A learner at the stated reading grade already knows '
+        'ordinary vocabulary and everyday facts at or below that grade, so an everyday word or a familiar object, property, action, or '
+        'ownership (such as a cup being empty, a dog running, or a coat being warm) is never a missing prerequisite, whether or not the notes mention it. '
+        'A subject-specific concept, quantity, or relationship that the clause relies on (such as friction, a ratio, or an electric current) '
+        'remains a prerequisite unless the notes or the available explanation establish it. '
         'Select the current candidate whose use exposes that missing prerequisite, not an invented prerequisite. '
         'Routine implications and already-explained steps are not gaps. '
         'Reference ambiguity alone is not a missing learner prerequisite. Distinguish absent background knowledge from the author failing to specify which entity is intended. '
@@ -45,10 +50,12 @@ FEATURES = {
         'A repeated unambiguous noun or one clear antecedent is not a reference problem.'
     ),
     'condition': (
-        'Find a nested, conditional, or exception-dependent instruction in the current clause where a condition '
-        'must be considered together with another condition or an outcome. Use the prefix to connect a preceding '
-        'if/unless/only-when clause to this outcome. Select the candidate central to that conditional link, '
-        'or clause when no candidate isolates it. Ordinary single unconditional statements have no such feature.'
+        'Does the current clause state a condition, or belong to the outcome that a stated condition governs, so that the condition '
+        'and its outcome must be considered together? A condition is an explicit if/unless/only-when/provided requirement, an exception, '
+        'or a nested rule. The antecedent that states it counts, and so does its consequent: the outcome clauses of the same sentence. '
+        'Use the prefix to connect a preceding condition to this outcome. A later sentence that merely follows from an earlier conditional '
+        'outcome no longer depends on that condition. Causal and temporal explanations (because, so, as, then) and ordinary '
+        'unconditional statements are not conditions. Choose clause only when such an explicit condition is present.'
     ),
     'integration': (
         'Find a connection in the current clause that requires coordinating distinct ideas or states and is not '
@@ -59,6 +66,26 @@ FEATURES = {
         'An integration flag needs an independent source-supported relationship requiring coordination beyond identifying which entity a pronoun names.'
     ),
 }
+
+# The condition check is split in two: the binary question above decides whether a
+# condition is present, and this localization question selects its source span.
+# One combined selector split its probability between clause, none, and the
+# candidates, so a real condition rarely reached support.
+CONDITION_LOCUS = (
+    'Assume the current clause states a condition or depends on a condition from the prefix. Which listed candidate occurrence is '
+    'central to that conditional link: the conditioned state or value of an antecedent, or the outcome action or state of a consequent? '
+    'Select that exact candidate. Choose clause when the condition is present but no listed candidate isolates it; '
+    'choose none when the clause neither states nor depends on any condition.'
+)
+
+CONDITION_CRITERIA = {
+    'clause': 'The current clause states a condition or depends on a condition from the prefix; that condition and its outcome must be considered together.',
+    'none': 'The current clause is an ordinary unconditional statement that neither states nor depends on a condition.',
+    'unknown': 'The available text or learner information is insufficient, or the classification is ambiguous.',
+}
+
+PREREQUISITE_NONE = ('No missing prerequisite: the clause relies only on ordinary knowledge at or below the reading grade, '
+                     'on the learner notes, or on the available explanation.')
 
 
 # This branch is used only when a source-evidence selector cannot fit in one
@@ -71,6 +98,7 @@ BROAD_FEATURES = {
     ),
     'prerequisite': (
         'Does understanding this clause require background knowledge or an inferential step absent from both learner knowledge and the available explanation? '
+        'The learner notes are examples of established knowledge, not its boundary: ordinary vocabulary and everyday facts at or below the reading grade are never missing prerequisites. '
         'Routine implications and already-explained steps are not gaps. Reference ambiguity alone is not a missing learner prerequisite; '
         'the author failing to identify an entity is distinct from missing background knowledge. An independent missing concept or inferential step is required.'
     ),
@@ -79,8 +107,9 @@ BROAD_FEATURES = {
         'A repeated unambiguous noun or one clear antecedent is not a reference problem.'
     ),
     'condition': (
-        'Does the clause contain a nested, conditional, or exception-dependent instruction requiring a condition to be considered together with another condition or outcome? '
-        'Use the prefix to connect a preceding condition to this outcome. Ordinary unconditional statements do not establish this feature.'
+        'Does the clause state an explicit if/unless/only-when/provided condition, exception, or nested rule, or belong to the outcome of such a condition in the same sentence, '
+        'so that the condition and outcome must be considered together? Use the prefix to connect a preceding condition to this outcome. '
+        'Causal and temporal explanations and ordinary unconditional statements do not establish this feature.'
     ),
     'integration': (
         'Does understanding the current clause require coordinating distinct ideas or states through a nonroutine causal chain, comparison, transformation, or joint constraints? '
@@ -111,6 +140,11 @@ def _fit_individual_questions(state, questions, segment, clause, warnings):
     # profile, candidate decision, or dependency decision.
     state = {key: value for key, value in state.items() if key not in {'current_candidate_occurrences', 'prior_candidate_occurrences'}}
     broad_features = []
+    # The binary condition question is already whole-clause; only its
+    # localization can be too large, and dropping it leaves whole-clause evidence.
+    if 'condition_locus' in questions and _oversized_question(state, 'condition_locus', questions['condition_locus']):
+        del questions['condition_locus']
+        broad_features.append('condition')
     for kind in FEATURES:
         if _oversized_question(state, kind, questions[kind]):
             questions[kind] = _choice(
@@ -179,6 +213,9 @@ MEMORY_INSTRUCTIONS = (
     'For a familiar instruction such as "Fold the paper", folding and its paper argument can form one operation; '
     'they need not be counted separately merely because the parser split them. Choose separate for its earliest active occurrence, '
     'and join later members to that occurrence. Earlier pool order is a naming convention, not an extra semantic distinction. '
+    'The current clause\'s subject may additionally be offered an earlier occurrence that may name the same entity. '
+    'Choose that anchor, not background, when the current mention refers to the same entity: the entity the clause is about is active while the clause is read, '
+    'it stays represented under the current mention, and the earlier occurrence then joins the current mention in turn. '
     'By contrast, "red cup = salt; blue cup = sugar; compare them if the lid is open" retains the distinct bindings '
     'and unresolved condition needed in the comparison. Do not merge them just because all words are familiar. '
     'Do not group independent new concepts, competing states, nested conditions, or unrelated actions merely because they occur in one clause. '
@@ -205,12 +242,38 @@ def _memory_anchors(candidate, earlier):
     return [c for c in earlier if c['id'] in selected]
 
 
+SUBJECT_ROLES = {'nsubj', 'nsubjpass', 'csubj'}
+
+
+def subject_anchors(current, prior):
+    """The subject candidate id and its nominated later-listed anchor, if any.
+
+    With current occurrences first, a continuation subject ("it", "The red
+    ball") had no earlier pool member to join and was judged background. Its
+    most recent same-lemma earlier occurrence, or for a pronoun the most recent
+    earlier subject, is offered to it as an anchor although it is listed later.
+    One nominee keeps the choice from splitting across repeated mentions; the
+    older mentions can still join the current representation themselves. This
+    nominates an option only; the model still decides every role.
+    """
+    subject = next((c for c in current if c.get('grammar_hint', {}).get('role') in SUBJECT_ROLES), None)
+    if subject is None:
+        return None, []
+    lemma = subject['grammar_hint']['root'].get('lemma', '').lower()
+    anchors = [c for c in prior if c['kind'] == 'concept'
+               and c.get('grammar_hint', {}).get('root', {}).get('lemma', '').lower() == lemma]
+    if not anchors and subject['grammar_hint'].get('pos') == 'PRON':
+        anchors = [c for c in prior if c['kind'] == 'concept' and c.get('grammar_hint', {}).get('role') in SUBJECT_ROLES]
+    return subject['id'], [max(anchors, key=lambda c: c['start'])] if anchors else []
+
+
 def _memory_questions(current, prior, segment, warnings, contexts=None):
     pool = current + prior
+    subject_id, nominated = subject_anchors(current, prior)
     questions = {}
     bounded = False
     for index, candidate in enumerate(pool):
-        earlier = pool[:index]
+        earlier = (nominated if candidate['id'] == subject_id else []) + pool[:index]
         anchors = _memory_anchors(candidate, earlier)
         bounded |= len(anchors) != len(earlier)
         criteria = {
@@ -355,6 +418,9 @@ def build_request(passage: str, segment: dict, concepts: list, profile: dict, so
         'unknown': 'The available text or learner information is insufficient, or the classification is ambiguous.',
     })
     questions = {kind: _choice(f'CURRENT CLAUSE: {clause}. {instruction} Choose none when the feature is absent; choose unknown when evidence is insufficient.', dict(candidate_options)) for kind, instruction in FEATURES.items()}
+    questions['prerequisite']['criteria']['none'] = PREREQUISITE_NONE
+    questions['condition']['criteria'] = dict(CONDITION_CRITERIA)
+    questions['condition_locus'] = _choice(f'CURRENT CLAUSE: {clause}. {CONDITION_LOCUS} Choose unknown when evidence is insufficient.', dict(candidate_options))
     for candidate in current:
         quoted = json.dumps(candidate['label'], ensure_ascii=False)
         questions[f'familiarity_{candidate["id"]}'] = _choice(

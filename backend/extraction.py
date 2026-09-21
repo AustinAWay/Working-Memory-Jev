@@ -12,6 +12,26 @@ from .errors import AnalysisError
 
 MAX_CHARACTERS = 6000
 _PARSER_LOCK = threading.Lock()
+_VARIABLE_NAME = re.compile(r'^[A-Za-z]\d*$')
+_ASSIGNMENT_LEMMAS = {'be', 'equal', 'let', 'set', 'assign', 'define', 'denote'}
+
+
+def _is_variable(token):
+    """A single-letter name bound by a copula or assignment ("x is 3", "let x be 4").
+
+    spaCy tags such a name as punctuation or a list marker, so it never reaches
+    the nominal candidates. Articles and other function words never qualify.
+    """
+    if not _VARIABLE_NAME.match(token.text) or token.dep_ == 'det':
+        return False
+    if token.head.lemma_ in _ASSIGNMENT_LEMMAS and token.dep_ in {'nsubj', 'nsubjpass', 'dobj', 'obj', 'attr', 'oprd', 'pobj'}:
+        return True
+    # "x is 3": the mis-tagged name directly precedes a copula that has no
+    # other subject. The parser can attach the name itself elsewhere.
+    following = token.doc[token.i + 1] if token.i + 1 < len(token.doc) else None
+    return (token.pos_ in {'PUNCT', 'X', 'SYM'} and following is not None
+            and following.pos_ in {'AUX', 'VERB'} and following.lemma_ in _ASSIGNMENT_LEMMAS
+            and not any(child.dep_ in {'nsubj', 'nsubjpass', 'csubj'} for child in following.children))
 
 
 @lru_cache(maxsize=1)
@@ -196,6 +216,8 @@ def extract_passage(text: str) -> dict:
             suffixes = [child for child in token.children if child.dep_ == 'nummod' and child.i == token.i + 1]
             end = max([token.idx + len(token)] + [child.idx + len(child) for child in suffixes])
             spans.add((start, end, 'concept'))
+        elif _is_variable(token) and not any(a <= token.idx < b and kind == 'concept' for a, b, kind in spans):
+            spans.add((token.idx, token.idx + len(token), 'concept'))
         if token.pos_ in {'VERB', 'AUX'} and token.dep_ not in {'aux', 'auxpass'}:
             # spaCy can tag an attributive participle as VERB even when it is
             # already part of a noun phrase ("more dissolved particles"). Its

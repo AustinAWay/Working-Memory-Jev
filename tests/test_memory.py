@@ -39,6 +39,28 @@ def test_repeated_antecedents_join_current_representations_not_extra_slots():
     assert 'c2' not in result['suggested_unit_ids']
 
 
+def test_current_subject_joining_its_earlier_occurrence_heads_one_supported_group():
+    passage = 'Maya fills a cup. Maya carries the cup.'
+    result, _ = assembled(passage, 1, {'memory_c4': 'with_c1', 'memory_c5': 'with_c4', 'memory_c6': 'with_c4', 'memory_c1': 'with_c4'})
+    assert len(result['suggested_units']) == 1
+    assert result['suggested_unit_ids'] == ['c4', 'c5', 'c6', 'c1']
+    assert result['memory']['uncertain'] is False
+    head = next(d for d in result['memory']['decisions'] if d['concept_id'] == 'c4')
+    assert head['role'] == 'separate' and head['anchor_id'] is None and head['joined_prior_id'] == 'c1'
+    assert head['certainty'] == 'supported'
+
+
+@pytest.mark.parametrize('earlier_choice', ['background', 'separate'])
+def test_earlier_occurrence_disputing_the_subject_join_keeps_the_group_uncertain(earlier_choice):
+    result, _ = assembled('Maya fills a cup. Maya carries the cup.', 1,
+        {'memory_c4': 'with_c1', 'memory_c5': 'with_c4', 'memory_c6': 'with_c4', 'memory_c1': earlier_choice})
+    assert result['memory']['uncertain'] is True
+    assert any('did not join the current subject' in note for note in result['memory']['notes'])
+    assert ['c4', 'c5', 'c6'] in [unit['concept_ids'] for unit in result['suggested_units']]
+    assert all(d['certainty'] == 'uncertain' for d in result['memory']['decisions'] if d['concept_id'] in {'c4', 'c5', 'c6'})
+    assert next(d for d in result['memory']['decisions'] if d['concept_id'] == 'c1')['role'] == earlier_choice
+
+
 def test_semantic_dependency_does_not_add_a_background_element():
     result, _ = assembled('Maya fills a cup. Maya carries the cup.', 1,
         {'memory_c4': 'separate', 'memory_c5': 'with_c4', 'memory_c6': 'with_c4', 'dependency_c3': 'needed'})
@@ -176,7 +198,9 @@ def test_memory_pool_is_current_first_acyclic_and_every_source_is_identified():
     assert list(memory) == ['c4', 'c5', 'c6', 'c1', 'c2', 'c3']
     earlier = set()
     for cid, question in memory.items():
-        assert set(question['criteria']) - {'separate', 'background', 'unknown'} == {f'with_{x}' for x in earlier}
+        # The current subject "Maya" is also offered its earlier occurrence.
+        nominated = {'with_c1'} if cid == 'c4' else set()
+        assert set(question['criteria']) - {'separate', 'background', 'unknown'} == {f'with_{x}' for x in earlier} | nominated
         earlier.add(cid)
     assert state['learner_profile']['reading_grade'] == 6
     assert state['passage_prefix'] == passage

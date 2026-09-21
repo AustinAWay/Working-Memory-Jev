@@ -16,6 +16,7 @@ def assemble_memory(segment, concepts, answers, supported):
     groups, roots, decisions, active_certainty = {}, {}, [], {}
     independent_representatives = {}
     background_ids, inactive_replacements = set(), {}
+    processed, pending_joins = set(), {}
     notes = []
 
     def provisional(candidate, confidence, note):
@@ -59,6 +60,19 @@ def assemble_memory(segment, concepts, answers, supported):
             roots[cid] = cid
             active_certainty[cid] = reliable
             decisions.append({'concept_id': cid, 'role': 'separate', 'anchor_id': None, 'confidence': confidence, 'certainty': certainty})
+        elif (choice.startswith('with_') and choice.removeprefix('with_') in lookup
+                and choice.removeprefix('with_') not in processed and candidate['segment_id'] == segment['id']):
+            # The current subject joined an earlier occurrence of its entity that
+            # is listed later. The current mention heads that representation;
+            # the earlier occurrence's own decision must join it in turn, or
+            # the join is disputed and stays uncertain.
+            selected_anchor = choice.removeprefix('with_')
+            groups[cid] = [cid]
+            roots[cid] = cid
+            active_certainty[cid] = reliable
+            pending_joins[selected_anchor] = cid
+            decisions.append({'concept_id': cid, 'role': 'separate', 'anchor_id': None, 'joined_prior_id': selected_anchor,
+                              'confidence': confidence, 'certainty': certainty})
         elif choice.startswith('with_'):
             selected_anchor = choice.removeprefix('with_')
             anchor = inactive_replacements.get(selected_anchor, selected_anchor)
@@ -86,6 +100,14 @@ def assemble_memory(segment, concepts, answers, supported):
         else:
             decisions.append(provisional(candidate, confidence,
                 'An active-role decision could not be interpreted. Its source occurrence remains provisional.'))
+        processed.add(cid)
+        if cid in pending_joins and roots.get(cid) != pending_joins[cid]:
+            root = pending_joins[cid]
+            notes.append('An earlier occurrence did not join the current subject that selected it. The current representation is retained and the disputed join requires review.')
+            active_certainty[root] = False
+            for decision in decisions:
+                if roots.get(decision['concept_id']) == root:
+                    decision['certainty'] = 'uncertain'
         if coordination is not None:
             decisions[-1]['coordination'] = coordination
             review_conflict = False

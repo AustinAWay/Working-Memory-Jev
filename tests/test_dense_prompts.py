@@ -48,7 +48,9 @@ def test_normal_request_does_not_take_a_lossy_fallback():
     state, questions, warnings = build_request(passage, segment, concepts, PROFILE)
     assert len(state['current_candidate_occurrences']) == 3
     assert len(state['prior_candidate_occurrences']) == 2
-    assert all(set(questions[kind]['criteria']) == {'c0', 'c1', 'c2', 'clause', 'none', 'unknown'} for kind in FEATURES)
+    assert all(set(questions[kind]['criteria']) == {'c0', 'c1', 'c2', 'clause', 'none', 'unknown'} for kind in FEATURES if kind != 'condition')
+    assert set(questions['condition']['criteria']) == {'clause', 'none', 'unknown'}
+    assert set(questions['condition_locus']['criteria']) == {'c0', 'c1', 'c2', 'clause', 'none', 'unknown'}
     assert warnings == []
 
 
@@ -64,6 +66,10 @@ def test_dense_english_preserves_all_candidates_questions_and_complete_context(c
     expected_ids = (set(FEATURES) | {f'familiarity_c{i}' for i in range(count)} | {'dependency_prior-water', 'dependency_prior-membrane'}
                     | {f'memory_{c["id"]}' for c in concepts}
                     | {f'coordination_{c["id"]}' for c in concepts if c['kind'] == 'concept'})
+    # Condition localization is a candidate selector; it is dropped, not
+    # truncated, when it cannot fit, leaving whole-clause condition evidence.
+    if count == 110:
+        expected_ids.add('condition_locus')
     assert set(questions) == expected_ids
     for key, question in questions.items():
         check_request_size(state, {key: question})
@@ -73,7 +79,7 @@ def test_dense_english_preserves_all_candidates_questions_and_complete_context(c
     assert all(chunk_state == state for chunk_state, _ in chunks)
     if count == 300:
         assert all(set(questions[k]['criteria']) == {'clause', 'none', 'unknown'} for k in FEATURES)
-        assert all('whole-clause' in questions[k]['instructions'].lower() for k in FEATURES)
+        assert all('whole-clause' in questions[k]['instructions'].lower() for k in FEATURES if k != 'condition')
         assert any('whole-clause evidence' in warning.lower() for warning in warnings)
         assert 'current_candidate_occurrences' not in state
         assert 'prior_candidate_occurrences' not in state
@@ -105,7 +111,7 @@ def test_catalog_compaction_keeps_precise_feature_choices_when_they_fit():
     assert 'current_candidate_occurrences' not in state
     assert 'prior_candidate_occurrences' not in state
     assert state['passage_prefix'] == passage
-    for kind in FEATURES:
+    for kind in [kind for kind in FEATURES if kind != 'condition'] + ['condition_locus']:
         assert len(questions[kind]['criteria']) == 183
         check_request_size(state, {kind: questions[kind]})
     assert not any('whole-clause evidence' in warning for warning in warnings)
@@ -135,3 +141,11 @@ def test_provider_option_ceiling_applies_even_when_serialized_body_fits(monkeypa
     assert all(set(questions[k]['criteria']) == {'clause', 'none', 'unknown'} for k in FEATURES)
     assert len([key for key in questions if key.startswith('familiarity_')]) == 300
     assert warnings
+
+
+def test_oversized_condition_localization_is_dropped_with_whole_clause_evidence():
+    passage, segment, concepts = dense_input(300)
+    _, questions, warnings = build_request(passage, segment, concepts, PROFILE)
+    assert 'condition_locus' not in questions
+    assert set(questions['condition']['criteria']) == {'clause', 'none', 'unknown'}
+    assert any('Precise candidate localization is unavailable' in warning for warning in warnings)

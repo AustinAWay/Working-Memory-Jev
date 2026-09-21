@@ -97,7 +97,7 @@ This example is an **abridged shape illustration**, not a complete response or i
   },
   "meta": {
     "model": "jev-1.13.0",
-    "prompt_version": "passage-2026-09-17.14",
+    "prompt_version": "passage-2026-09-21.1",
     "parser": "spaCy en_core_web_sm 3.8.0",
     "unvalidated": true
   }

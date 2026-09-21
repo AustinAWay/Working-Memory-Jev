@@ -375,6 +375,23 @@ test('an initially unknown answer cannot smuggle in a confirmation or lose its n
   assert.throws(()=>validateAnalysis(analysis,analysis.passage),/connection load/i);
 });
 
+test('later dated prompt families keep requiring the relational envelope and confirmation',()=>{
+  for(const version of ['passage-2026-09-21.1','passage-2026-10-02.3']) {
+    const stripped=fixture();
+    stripped.analysis.meta.prompt_version=version;
+    delete stripped.segment.relational_memory;
+    for(const key of Object.keys(stripped.segment.judgments)) if(key.startsWith('relational_')) delete stripped.segment.judgments[key];
+    assert.throws(()=>validateAnalysis(stripped.analysis,stripped.analysis.passage),/connection load/i);
+    const unconfirmed=fixture();
+    unconfirmed.analysis.meta.prompt_version=version;
+    unconfirmed.segment.relational_memory.decisions.forEach(decision=>{decision.verification_key=null;});
+    assert.throws(()=>validateAnalysis(unconfirmed.analysis,unconfirmed.analysis.passage),/connection load confirmation/i);
+    const guarded=guardedFixture();
+    guarded.analysis.meta.prompt_version=version;
+    assert.equal(validateAnalysis(guarded.analysis,guarded.analysis.passage),guarded.analysis);
+  }
+});
+
 test('orphan relational confirmation without its audit envelope cannot masquerade as legacy data',()=>{
   const {analysis,segment}=guardedFixture();
   analysis.meta.prompt_version='passage-2026-09-17.10';

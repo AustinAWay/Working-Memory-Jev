@@ -347,6 +347,36 @@ async def test_public_flag_vocabulary_matches_interface():
 
 
 @pytest.mark.asyncio
+async def test_supported_condition_localization_narrows_evidence_and_unsupported_keeps_the_clause(monkeypatch):
+    FakeClient.overrides = {'condition': 'clause'}
+    original = FakeClient.evaluate
+
+    def localize(self, top):
+        async def evaluate(state, questions):
+            response = await original(self, state, questions)
+            if 'condition_locus' in response['answers']:
+                options = list(questions['condition_locus']['criteria'])
+                rest = round((1 - top) / (len(options) - 1), 2)
+                response['answers']['condition_locus'] = {'type': 'choice', 'choice': options[0],
+                    'confidence': (len(options) * top - 1) / (len(options) - 1),
+                    'probabilities': {key: top if key == options[0] else rest for key in options}}
+            return response
+        return evaluate
+    monkeypatch.setattr(FakeClient, 'evaluate', lambda self, state, questions: localize(self, 1.0)(state, questions))
+    result = await analyze(PAYLOAD, 'unit-test-key')
+    flag = next(f for f in result['segments'][0]['flags'] if f['id'] == 's1-condition')
+    assert flag['certainty'] == 'supported'
+    assert flag['evidence'] == [{'text': 'The membrane', 'start': 0, 'end': 12}]
+    assert 'whole clause' not in flag['detail']
+    monkeypatch.setattr(FakeClient, 'evaluate', lambda self, state, questions: localize(self, 0.4)(state, questions))
+    result = await analyze(PAYLOAD, 'unit-test-key')
+    flag = next(f for f in result['segments'][0]['flags'] if f['id'] == 's1-condition')
+    assert flag['certainty'] == 'supported'
+    assert flag['evidence'][0]['text'] == result['segments'][0]['text']
+    assert 'whole clause' in flag['detail']
+
+
+@pytest.mark.asyncio
 async def test_learner_note_limit_matches_http_contract():
     with pytest.raises(AnalysisError) as exc:
         await analyze({**PAYLOAD, 'known_concepts': 'a' * 1501}, 'unit-test-key')
@@ -608,7 +638,7 @@ def test_feature_questions_distinguish_referent_ambiguity_from_knowledge_gaps():
         assert 'reference ambiguity alone' in instructions
         assert 'independent' in instructions
     from backend.prompts import PROMPT_VERSION
-    assert PROMPT_VERSION == 'passage-2026-09-17.14'
+    assert PROMPT_VERSION == 'passage-2026-09-21.1'
 
 
 @pytest.mark.asyncio

@@ -108,3 +108,47 @@ def test_long_same_sentence_condition_is_not_dropped_only_because_recent_words_f
     assert {'the green light', 'is', 'on'} <= {item['text'] for item in selected}
     assert all(item['end'] <= extracted['segments'][-1]['start'] for item in selected)
     assert any('conditional' in note for note in warnings)
+
+
+def test_continuing_subject_is_offered_its_earlier_occurrence_as_an_anchor():
+    passage = 'The red ball is round. The red ball is soft. Then it rolls far.'
+    extracted = extract_passage(passage)
+    concepts = extracted['concepts']
+    balls = [c for c in concepts if c['label'] == 'The red ball']
+    _, second, _ = build_request(passage, extracted['segments'][1], concepts, PROFILE, extracted['segments'])
+    subject = second[f'memory_{balls[1]["id"]}']
+    assert f'with_{balls[0]["id"]}' in subject['criteria']
+    assert list(subject['criteria'])[:3] == ['separate', 'background', 'unknown']
+    others = [q for key, q in second.items() if key.startswith('memory_') and key != f'memory_{balls[1]["id"]}'
+              and concepts[int(key.removeprefix('memory_c')) - 1]['segment_id'] == 's2']
+    assert others and all(f'with_{balls[0]["id"]}' not in q['criteria'] for q in others), 'Only the subject is nominated a later-listed anchor.'
+    _, third, _ = build_request(passage, extracted['segments'][2], concepts, PROFILE, extracted['segments'])
+    pronoun = next(c for c in concepts if c['label'] == 'it')
+    offered = {key for key in third[f'memory_{pronoun["id"]}']['criteria'] if key.startswith('with_')}
+    assert offered == {f'with_{balls[1]["id"]}'}, 'A pronoun subject is offered the most recent earlier subject.'
+    assert 'may additionally be offered an earlier occurrence' in third[f'memory_{pronoun["id"]}']['instructions']
+
+
+def test_condition_check_is_a_binary_gate_with_separate_localization():
+    passage = 'If the water is above 100 degrees, it turns into steam.'
+    extracted = extract_passage(passage)
+    _, questions, _ = build_request(passage, extracted['segments'][0], extracted['concepts'], PROFILE, extracted['segments'])
+    assert set(questions['condition']['criteria']) == {'clause', 'none', 'unknown'}
+    assert 'if/unless/only-when/provided' in questions['condition']['instructions']
+    locus = questions['condition_locus']
+    current = [c['id'] for c in extracted['concepts'] if c['segment_id'] == 's1']
+    assert set(locus['criteria']) == set(current) | {'clause', 'none', 'unknown'}
+    assert 'Assume the current clause states a condition' in locus['instructions']
+    for kind in ('terminology', 'reference', 'integration'):
+        assert set(questions[kind]['criteria']) == set(current) | {'clause', 'none', 'unknown'}
+
+
+def test_prerequisite_question_treats_learner_notes_as_examples_not_a_boundary():
+    passage = 'The red ball is mine.'
+    extracted = extract_passage(passage)
+    _, questions, _ = build_request(passage, extracted['segments'][0], extracted['concepts'], PROFILE, extracted['segments'])
+    instructions = questions['prerequisite']['instructions']
+    assert 'examples of established knowledge, not its boundary' in instructions
+    assert 'never a missing prerequisite' in instructions
+    assert 'at or below the reading grade' in questions['prerequisite']['criteria']['none']
+    assert questions['terminology']['criteria']['none'] != questions['prerequisite']['criteria']['none']
