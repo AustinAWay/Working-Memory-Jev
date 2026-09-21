@@ -66,8 +66,8 @@ Independent checks evaluate whether a proposed representation has the same compl
 
 The current frontend method is **`relational-provisional-counts-v2`**:
 
-1. Count usable primary Jev groups plus accepted extra relationship units at each reading step.
-2. Keep this proposed count when supplementary relationship accounting is unresolved, label it provisional, and lower confidence. Unknown or rejected relationships do not create invented units.
+1. Count usable primary Jev groups plus accepted extra relationship units at each reading step. An extra unit is accepted only when the `separate` decision that proposed it passes the support gate (confidence at least 0.55, top probability at least 0.60, margin at least 0.15) and, where confirmation is required, its source check also passes. A weaker separate claim stays in `relational_memory.units` with `accepted: false` and a `reason` so it can be reviewed, and it is excluded from the count.
+2. Keep this proposed count when supplementary relationship accounting is unresolved, label it provisional, and lower confidence. Unknown, rejected, or unaccepted relationships do not create counted units.
 3. Keep the automatic count unavailable if primary grouping is missing, invalid, or unassessable. An unknown empty grouping is not zero.
 4. Compute the whole-passage average with equal weight per reading step. If a primary step count is unavailable, the complete average is unavailable.
 5. Compute the peak from available step counts. When some are missing, label it “Highest assessed,” not a complete passage peak.

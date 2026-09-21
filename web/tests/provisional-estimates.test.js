@@ -14,9 +14,11 @@ const scenariosFor=analysis=>Object.fromEntries(analysis.segments.map(segment=>[
 test('actual osmosis response shows primary Jev groups plus accepted extras as provisional scores',()=>{
   const analysis=fixture();validateAnalysis(analysis,analysis.passage);
   const scenarios=scenariosFor(analysis),overview=buildOverview(analysis,scenarios,3),trace=buildMemoryTrace(analysis,scenarios,3);
-  assert.deepEqual(analysis.segments.map(segment=>scenarioCount(scenarios[segment.id],segment)),[2,3,3,1,3,1,1,1]);
+  // s2 lists relunit_r_s2_c3 (separate at .37, confidence .22): visible for review, below the support gate, not counted.
+  assert.deepEqual(analysis.segments[1].relational_memory.units.map(unit=>unit.id),['relunit_r_s2_c3']);
+  assert.deepEqual(analysis.segments.map(segment=>scenarioCount(scenarios[segment.id],segment)),[2,2,3,1,3,1,1,1]);
   assert(Object.values(scenarios).every(scenario=>scenario.assessable===true && scenario.relationalAssessable===false));
-  assert.equal(overview.estimates.average.value,1.875);
+  assert.equal(overview.estimates.average.value,1.75);
   assert.equal(overview.estimates.peak.value,3);
   assert.equal(overview.estimates.average.confidence.level,'low');
   assert.equal(overview.estimates.peak.confidence.level,'low');
@@ -28,7 +30,7 @@ test('actual osmosis response shows primary Jev groups plus accepted extras as p
   assert.equal(overview.estimates.method.version,'relational-provisional-counts-v2');
   assert.equal(overview.status,'review');
   assert(trace.steps.every(step=>step.provisional && step.count!==null));
-  assert.deepEqual(trace.steps.map(step=>step.count),[2,3,3,1,3,1,1,1]);
+  assert.deepEqual(trace.steps.map(step=>step.count),[2,2,3,1,3,1,1,1]);
   assert.equal(trace.parts.map(part=>part.text).join(''),analysis.passage);
   for(const step of trace.steps)for(const edge of step.connections){
     const segment=analysis.segments.find(segment=>segment.id===step.id);
@@ -45,11 +47,11 @@ test('actual osmosis response shows primary Jev groups plus accepted extras as p
 
 test('provisional counts still follow merge, split, removal and explicit educator review',()=>{
   const analysis=fixture(),scenarios=scenariosFor(analysis),segment=analysis.segments[1],original=scenarios[segment.id];
-  const relation=original.units.find(unit=>unit.relational);
-  assert(relation,'The saved response contains an accepted independent relationship.');
-  const removed=removeUnit(original,relation.id);
+  assert(!original.units.some(unit=>unit.relational),'The saved weak relationship is listed for review, not counted.');
+  assert.equal(original.units.length,2);
+  const removed=removeUnit(original,original.units[0].id);
   let overview=buildOverview(analysis,{...scenarios,[segment.id]:removed},3);
-  assert.equal(overview.estimates.average.value,1.75);
+  assert.equal(overview.estimates.average.value,1.625);
   const merged=mergeUnits(original,original.units.map(unit=>unit.id),'One reviewed operation','reviewed-operation');
   overview=buildOverview(analysis,{...scenarios,[segment.id]:merged},3);
   assert.equal(overview.estimates.average.value,1.625);
@@ -63,7 +65,8 @@ test('provisional counts still follow merge, split, removal and explicit educato
 
 test('an unavailable primary grouping still withholds the complete average and never becomes zero',()=>{
   const analysis=fixture(),scenarios=scenariosFor(analysis);
-  assert(scenarios.s2.units.some(unit=>unit.relational));
+  assert.equal(analysis.segments[1].relational_memory.units.length,1);
+  assert(!scenarios.s2.units.some(unit=>unit.relational));
   scenarios.s2={...scenarios.s2,assessable:false};
   const overview=buildOverview(analysis,scenarios,3),trace=buildMemoryTrace(analysis,scenarios,3);
   assert.equal(trace.steps[1].count,null);

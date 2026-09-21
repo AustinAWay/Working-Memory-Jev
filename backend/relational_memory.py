@@ -2,7 +2,9 @@
 
 Source evidence may support several representations; it is not exclusive lexical
 membership. One independently active, otherwise unrepresented relationship adds
-one provisional unit. That weight is an explicit modeling assumption.
+one provisional unit. That weight is an explicit modeling assumption. A unit is
+accepted for counting only when its own separate decision passes the shared
+support gate; a weaker separate claim stays listed for review with a reason.
 """
 import json
 
@@ -13,6 +15,8 @@ from .semantic_connections import source_candidates
 VERSION = 'relational-memory-v1'
 MAX_GROUP_OPTIONS = 32
 MAX_RELATION_OPTIONS = 24
+UNACCEPTED_UNIT_NOTE = ('A proposed extra relationship unit rests on a separate decision that did not pass the support gate. '
+                        'It stays listed for review and is excluded from the count.')
 
 INSTRUCTIONS = (
     'At the current reading point, does the quoted relationship require ONE ADDITIONAL active representation after the existing groups are counted? '
@@ -192,6 +196,14 @@ def build_relational_request(passage, segment, concepts, profile, source_segment
     return state, questions, proposals
 
 
+def _unaccepted_reason(answer):
+    probabilities = answer.get('probabilities', {})
+    top = max(probabilities.values()) if probabilities else 0
+    return (f'The separate decision proposing this unit did not pass the support gate '
+            f'(confidence {answer.get("confidence", 0):.2f}, top probability {top:.2f}); '
+            'the unit is shown for review and excluded from the count.')
+
+
 def selected_relational_role(answer, proposal):
     """Interpret only a raw choice that belongs to this exact offered schema."""
     if not answer or answer.get('type') != 'choice':
@@ -241,7 +253,13 @@ def assemble_relational_memory(segment, proposals, judgments, supported, *, requ
             decision['role'] = 'separate'
             unit = {'id': 'relunit_' + pid, 'label': proposal['label'],
                     'evidence_concept_ids': list(proposal['evidence_concept_ids']),
-                    'connection_keys': list(proposal['connection_keys']), 'proposal_ids': [pid]}
+                    'connection_keys': list(proposal['connection_keys']), 'proposal_ids': [pid],
+                    'accepted': reliable}
+            if not reliable:
+                # The gate that marks the decision uncertain also decides whether
+                # its unit is counted; a confirmed but weak claim is not a count.
+                unit['reason'] = _unaccepted_reason(answer)
+                notes.append(UNACCEPTED_UNIT_NOTE)
             units.append(unit)
             resolved[pid] = ('unit', unit)
         elif choice == 'background':

@@ -1,5 +1,5 @@
 import { ACTIVE_GROUPS_VERSION, isKnownEmptyActiveGrouping, validateActiveGroups } from './active-groups.js';
-import { validateRelationalMemory } from './relational-memory.js';
+import { acceptedRelationalUnits, validateRelationalMemory } from './relational-memory.js';
 
 /** A unit is an educator's counting assumption, never a measured cognitive chunk. */
 const changed = (scenario, units) => ({ ...scenario, units, confirmed: false });
@@ -32,7 +32,8 @@ export function createScenario(segment, concepts) {
   const byId = new Map(concepts.map(concept => [concept.id, concept]));
   const activeGroups = validateActiveGroups(segment, concepts);
   const relational = validateRelationalMemory(segment, concepts);
-  const relationalUnits = (relational?.units || []).map(unit=>({id:unit.id,label:unit.label,relational:true,
+  // Weak extra units stay in relational_memory for review; only accepted ones enter the count.
+  const relationalUnits = acceptedRelationalUnits(segment, relational).map(unit=>({id:unit.id,label:unit.label,relational:true,
     evidenceConceptIds:[...unit.evidence_concept_ids],connectionKeys:[...unit.connection_keys],proposalIds:[...unit.proposal_ids],assumption:false}));
   const relationalFields = relational ? {relationalVersion:relational.version, relationalAssessable:relational.assessable} : {};
   if (activeGroups) {
