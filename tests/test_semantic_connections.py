@@ -128,3 +128,35 @@ def test_only_explicitly_assessed_prior_candidates_enter_expanded_pool():
     assert prior['id'] in {c['id'] for c in pool}
     assert all(c['segment_id'] == segment['id'] or c['id'] == prior['id'] for c in pool)
     assert all(c['end'] <= segment['end'] for c in pool)
+
+
+def _pairs(text):
+    data, segment, profile = fixture(text)
+    labels = {c['id']: c['label'] for c in data['concepts']}
+    _, _, proposals = build_connection_request(data['passage'], segment, data['concepts'], profile, data['segments'])
+    return {frozenset((labels[p['from_concept_id']], labels[p['to_concept_id']])) for p in proposals if 'syntax' in p['basis']}
+
+
+def test_copula_arguments_are_paired_directly_instead_of_through_is():
+    assert frozenset({'The red ball', 'round'}) in _pairs('The red ball is round.')
+    pairs = _pairs('Net water movement is toward the side with more dissolved particles.')
+    assert frozenset({'Net water movement', 'the side'}) in pairs
+    assert frozenset({'Net water movement', 'more dissolved particles'}) in pairs
+
+
+def test_subordinate_clause_pairs_its_content_with_the_clause_it_conditions():
+    pairs = _pairs('If pressure is equal on both sides, net water movement is toward the side.')
+    assert frozenset({'equal', 'net water movement'}) in pairs, pairs
+    assert frozenset({'equal', 'the side'}) in pairs, pairs
+    pairs = _pairs('As water enters that side, the pressure there can increase.')
+    assert frozenset({'enters', 'can increase'}) in pairs, pairs
+
+
+def test_shared_head_pairs_are_capped_and_plain_verbs_do_not_fan_out():
+    # A plain verb already pairs with each argument through the head rule; its
+    # arguments are not paired with each other.
+    pairs = _pairs('Then it fell asleep in the sun.')
+    assert frozenset({'it', 'the sun'}) not in pairs
+    assert frozenset({'asleep', 'the sun'}) not in pairs
+    from backend import semantic_connections
+    assert semantic_connections.MAX_SHARED_HEAD_MEMBERS == 5

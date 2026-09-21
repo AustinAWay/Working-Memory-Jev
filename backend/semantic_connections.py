@@ -10,6 +10,9 @@ import re
 from .prompts import COMMON, occurrence_context
 
 VERSION = 'semantic-connections-v1'
+# Arguments sharing one head are paired pairwise; a long list is a coordination
+# or enumeration, not evidence that every member relates to every other.
+MAX_SHARED_HEAD_MEMBERS = 5
 RELATIONS = {
     'same_referent': 'Both occurrences unambiguously identify the SAME particular entity, set, event, or state; the text establishes identity or an antecedent, not just the same category or vocabulary.',
     'predicate_argument': 'One occurrence names an action or state and the other its direct participant, object, location, or recipient in that very proposition. This includes an explicit prepositional argument; no multi-hop or topic-only links.',
@@ -110,6 +113,56 @@ def propose_connections(segment, concepts):
                 operands.append(cid)
         if len(operands) == 2:
             add(*operands, 'syntax')
+
+    # Arguments that share a head are related through it when that head is a
+    # bare copula ("the ball is round", "movement is toward the side"), is not
+    # itself a candidate (a preposition or a mis-tagged token), or is the
+    # clause a subordinate clause conditions or causes ("If pressure is equal,
+    # movement is ...", "As water enters, the pressure can increase"). Pairing
+    # only dependency neighbours never asks about these head-to-argument
+    # relations, so the copula becomes an endpoint and the real pair is lost.
+    def effective_head(cid):
+        grammar = by_id[cid].get('grammar_hint', {})
+        head = grammar.get('head')
+        if grammar.get('role') == 'pobj' and grammar.get('head_parent'):
+            head = grammar['head_parent']
+        if not head or head['end'] > segment['end']:
+            return None
+        return (head['start'], head['end'], head.get('lemma'))
+
+    by_head = {}
+    for cid in active:
+        key = effective_head(cid)
+        if key:
+            by_head.setdefault(key, []).append(cid)
+
+    def clause_content(cid):
+        """A subordinate copula clause is represented by its complement, else its subject."""
+        grammar = by_id[cid].get('grammar_hint', {})
+        root = grammar.get('root', {})
+        if grammar.get('role') != 'advcl' or root.get('lemma') != 'be':
+            return [cid]
+        dependents = by_head.get((root['start'], root['end'], root.get('lemma')), [])
+        complements = [d for d in dependents if by_id[d].get('grammar_hint', {}).get('role') in {'acomp', 'attr', 'oprd', 'advmod', 'pobj'}]
+        subjects = [d for d in dependents if by_id[d].get('grammar_hint', {}).get('role') in {'nsubj', 'nsubjpass', 'csubj'}]
+        return complements or subjects or [cid]
+
+    for (start, end, lemma), members in by_head.items():
+        if len(members) < 2:
+            continue
+        via_copula = lemma == 'be'
+        transparent = (start, end) not in roots
+        clauses = {cid for cid in members if by_id[cid].get('grammar_hint', {}).get('role') == 'advcl'}
+        if not (via_copula or transparent or clauses):
+            continue
+        ordered = sorted(members, key=lambda cid: (by_id[cid]['start'], by_id[cid]['end']))[:MAX_SHARED_HEAD_MEMBERS]
+        for index, first in enumerate(ordered):
+            for second in ordered[index + 1:]:
+                if not (via_copula or transparent or first in clauses or second in clauses):
+                    continue
+                for a in clause_content(first):
+                    for b in clause_content(second):
+                        add(a, b, 'syntax')
 
     # The assessed prior pool is already bounded by the main analysis. These
     # proposals supply actual antecedent alternatives instead of a single hub.
