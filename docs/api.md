@@ -79,7 +79,7 @@ Top-level contract:
 | `sentences` | Exact sentence spans and their ordered reading-step IDs |
 | `segments` | Clause-like reading steps, decisions, primary groups, source connections, relationship audit, and trace |
 | `concepts` | Parser-proposed source occurrences with IDs, labels, spans, kind, grammar hints, and familiarity |
-| `usage` | Actual adapter request count, invalid-response retries, reported tokens, estimated input cost, and elapsed seconds |
+| `usage` | Actual adapter request count, invalid-response retries, samples per question and their agreement, reported tokens, estimated input cost, and elapsed seconds |
 | `warnings` | Human-readable coverage, uncertainty, and reporting limits |
 | `meta` | Provider model, prompt revision, parser version, unvalidated flag, and coverage/unavailable-decision metadata |
 
@@ -158,7 +158,7 @@ JSON exports add `overview`, `educator_assumptions`, the score-method version, s
 
 ### Usage
 
-`usage.request_count` counts adapter POST attempts, including retries. `invalid_response_retries` counts retries triggered by invalid or missing decisions. Token fields are sums only when the provider reports trustworthy complete usage; otherwise they are `null`, not zero. The cost field is an estimate from input-token usage and a price constant, not a provider invoice or proof of free access. Its price needs periodic verification against provider documentation. `seconds` measures the local analysis duration.
+`usage.request_count` counts adapter POST attempts, including retries and every self-consistency sample. `invalid_response_retries` counts retries triggered by invalid or missing decisions. `samples_per_question` is the number of times each batch was sent (`PASSAGE_JEV_SAMPLES`, default 2, range 1 to 5); per-option probabilities are averaged over the valid samples, the choice is the argmax of the mean, and confidence is recomputed from the mean with the provider's formula. `sample_agreement` is the mean over questions of the fraction of valid samples whose own choice matched the aggregated choice; it is `null` when only one sample is taken. Token fields are sums over all samples only when the provider reports trustworthy complete usage; otherwise they are `null`, not zero. The cost field is an estimate from input-token usage and a price constant, not a provider invoice or proof of free access. Its price needs periodic verification against provider documentation. `seconds` measures the local analysis duration.
 
 ## Errors
 
@@ -192,6 +192,6 @@ The initial primary batch plan is preflighted before the Jev client opens. Later
 
 The API is one non-streaming response per analysis. There is no job ID/poll endpoint, websocket, or separate cancel endpoint. The frontend uses `AbortController`; the server watches disconnects, cancels outstanding tasks, closes the provider client, and releases the local analysis slot. Cancellation cannot undo a request the provider has already processed.
 
-Two analyses may run at once, sharing four upstream in-flight calls. A provider call allows 20 seconds. The analysis budget is 300 seconds and the HTTP wrapper is 305 seconds. Invalid-response and selected short rate-limit retries share a two-attempt per-batch budget.
+Two analyses may run at once, sharing four upstream in-flight calls; the `PASSAGE_JEV_SAMPLES` copies of one batch run concurrently within that limit. A provider call allows 20 seconds. The analysis budget is 300 seconds and the HTTP wrapper is 305 seconds. Invalid-response and selected short rate-limit retries share a two-attempt budget per sample of each batch; a hard error in any sample fails the analysis.
 
 Use the same browser origin as the server, including host and port. A mutating request with an `Origin` header must exactly match the request origin. Command-line requests without `Origin` are accepted on the loopback server. Responses use `Cache-Control: no-store`; the browser policy restricts scripts and connections to the local origin.

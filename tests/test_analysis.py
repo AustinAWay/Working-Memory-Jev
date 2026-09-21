@@ -268,7 +268,7 @@ async def test_context_preflight_rejects_before_any_request(monkeypatch):
     def oversized_later_clause(passage, segment, concepts, profile, source_segments=None):
         state, questions, warnings = original(passage, segment, concepts, profile, source_segments)
         if segment['index'] == 1:
-            state['passage_prefix'] = 'x' * 30000
+            state['passage_prefix'] = 'x' * 100000
         return state, questions, warnings
     monkeypatch.setattr(analysis, 'build_request', oversized_later_clause)
     with pytest.raises(AnalysisError) as exc:
