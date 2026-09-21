@@ -73,3 +73,20 @@ test('resizing changes gutter geometry and empty/invalid rectangles cannot produ
   assert.equal(connectionPath([rect(NaN,24,80)],to,220),null);
   assert.equal(connectionPath(from,to,0),null);
 });
+
+test('paths anchored above the same text line take distinct lanes and keep their source words', () => {
+  const sources = new Map([
+    ['a', [rect(20, 100, 50)]], ['b', [rect(80, 100, 110)]],
+    ['c', [rect(140, 100, 170)]], ['d', [rect(30, 160, 60)]],
+  ]);
+  const edges = [
+    {fromId: 'a', toId: 'b', groupId: 'g', relation: 'predicate_argument', from: {id: 'a', text: 'water'}, to: {id: 'b', text: 'crosses'}},
+    {fromId: 'c', toId: 'd', groupId: 'g', relation: 'same_referent', from: {id: 'c', text: 'the side'}, to: {id: 'd', text: 'that side'}},
+    {fromId: 'a', toId: 'c', groupId: 'g', relation: 'condition', from: {id: 'a', text: 'water'}, to: {id: 'c', text: 'the side'}},
+  ];
+  const paths = layoutConnections(edges, sources, 300);
+  assert.deepEqual(paths.map(path => path.lane), [0, 1, 2]);
+  assert.equal(paths[0].fromSource.text, 'water');
+  assert.equal(paths[1].toSource.text, 'that side');
+  assert.notEqual(paths[0].d, paths[2].d);
+});

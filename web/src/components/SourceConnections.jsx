@@ -1,5 +1,11 @@
 import { useLayoutEffect, useState } from 'react';
 import { layoutConnections, sourceSlices } from '../lib/connection-layout.js';
+import { RELATION_LABELS } from '../lib/semantic-connections.js';
+
+function describe(path) {
+  const from = path.fromSource?.text ?? path.fromId, to = path.toSource?.text ?? path.toId;
+  return `${from} — ${RELATION_LABELS[path.relation] || path.relation} — ${to}`;
+}
 
 function measureConnections(container, connections) {
   const box = container.getBoundingClientRect();
@@ -61,7 +67,8 @@ export default function SourceConnections({ containerRef, connections, layoutKey
 
   if (!layout.paths.length || !layout.width || !layout.height) return null;
   return <svg className="source-connections" width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true" focusable="false">
-    {layout.paths.map(path => <g key={path.key} className={`source-connection ${path.certainty === 'supported' ? 'supported' : 'uncertain'}`} data-from-id={path.fromId} data-to-id={path.toId}>
+    {layout.paths.map(path => <g key={path.key} className={`source-connection relation-${path.relation || 'unknown'} ${path.certainty === 'supported' ? 'supported' : 'uncertain'}`} data-from-id={path.fromId} data-to-id={path.toId}>
+      <path className="source-connection-hit" d={path.d} vectorEffect="non-scaling-stroke"><title>{describe(path)}</title></path>
       <path className="source-connection-line" d={path.d} vectorEffect="non-scaling-stroke" />
       <circle cx={path.from.x} cy={path.from.y} r="1.8" />
       <circle cx={path.to.x} cy={path.to.y} r="1.8" />

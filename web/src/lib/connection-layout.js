@@ -84,8 +84,23 @@ export function connectionPath(fromRects, toRects, width, lane = 0) {
 
 /** Rect maps cannot introduce edges: only explicit input connections are drawn. */
 export function layoutConnections(connections, sourceRects, width) {
+  // Lanes are assigned per text line, so two paths anchored above the same
+  // line never share a horizontal run and read as one continuous line.
+  const lanes = new Map();
+  const lineKey = y => Math.round(y / 8);
+  const laneFor = (...ys) => {
+    const keys = [...new Set(ys.map(lineKey))];
+    const lane = Math.max(0, ...keys.map(key => lanes.get(key) || 0));
+    for (const key of keys) lanes.set(key, lane + 1);
+    return lane;
+  };
   return connections.flatMap((edge, index) => {
-    const route = connectionPath(sourceRects.get(edge.fromId) || [], sourceRects.get(edge.toId) || [], width, index);
-    return route ? [{...edge,...route,key:`${edge.groupId}-${edge.fromId}-${edge.toId}-${index}`}]:[];
+    const from = sourceRects.get(edge.fromId) || [], to = sourceRects.get(edge.toId) || [];
+    const probe = connectionPath(from, to, width, 0);
+    if (!probe) return [];
+    const lane = laneFor(probe.from.y, probe.to.y);
+    const route = lane ? connectionPath(from, to, width, lane) : probe;
+    return [{...edge, fromSource: edge.from, toSource: edge.to, ...route, lane,
+      key:`${edge.groupId}-${edge.fromId}-${edge.toId}-${index}`}];
   });
 }

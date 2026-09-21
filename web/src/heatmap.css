@@ -19,10 +19,28 @@
 .source-connections { position: absolute; top: 0; left: 0; z-index: 2; display: block; overflow: visible; pointer-events: none; user-select: none; }
 .source-connections * { pointer-events: none; }
 .source-connection { color: #507b69; }
+/* One color per relation kind; the legend in the heading names them. */
+.source-connection.relation-predicate_argument { color: #507b69; }
+.source-connection.relation-same_referent { color: #4c6fa5; }
+.source-connection.relation-property { color: #8a5aa8; }
+.source-connection.relation-condition, .source-connection.relation-cause { color: #c2711d; }
+.source-connection.relation-comparison { color: #a3443f; }
 .source-connection-line { fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; opacity: .85; }
+.source-connection.relation-same_referent .source-connection-line { stroke-dasharray: 2 3; }
 .source-connection.uncertain .source-connection-line { stroke-dasharray: 3 3; }
+/* A wide invisible stroke carries the hover label without hiding the text. */
+.source-connections .source-connection-hit { fill: none; stroke: transparent; stroke-width: 9; pointer-events: visibleStroke; cursor: help; }
+.source-connection:hover .source-connection-line { opacity: 1; stroke-width: 2; }
 .heatmap-passage.connections-all .source-connection-line { opacity: .55; }
 .heatmap-passage.connections-all .source-connection circle { opacity: .7; }
+.heatmap-passage.connections-all .source-connection:hover .source-connection-line { opacity: 1; }
+.connection-key { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; margin-left: 14px; font-size: 11px; color: #5c6670; }
+.connection-key span { display: inline-flex; align-items: center; gap: 5px; }
+.connection-key i { display: inline-block; width: 18px; border-top: 2px solid currentColor; }
+.connection-key .key-referent { color: #4c6fa5; } .connection-key .key-referent i { border-top-style: dotted; }
+.connection-key .key-participant { color: #507b69; }
+.connection-key .key-property { color: #8a5aa8; }
+.connection-key .key-condition { color: #c2711d; }
 .source-connection circle { fill: currentColor; }
 .heatmap-part { white-space: inherit; }
 .heatmap-step { display: inline; margin: 0; padding: 2px 0; border: 0; border-radius: 2px; background: var(--heat-fill); color: inherit; font: inherit; line-height: inherit; text-align: left; white-space: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .12s; cursor: pointer; -webkit-tap-highlight-color: transparent; }
