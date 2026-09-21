@@ -24,6 +24,29 @@ export function mostConnectedGroup(step) {
   return step.groups.reduce((best, group) => (counts.get(group.id) || 0) > (counts.get(best.id) || 0) ? group : best).id;
 }
 
+/**
+ * Every accepted connection in the passage, once each, with its source
+ * endpoints resolved from the first reading step that carries it. The trace
+ * repeats a connection in every step where it stays active; the passage view
+ * draws it once.
+ */
+export function passageConnections(trace) {
+  const seen = new Set();
+  const edges = [];
+  for (const step of trace?.steps || []) {
+    const sources = new Map(step.groups.flatMap(group => group.sources.map(source => [source.id, source])));
+    for (const connection of step.connections || []) {
+      const key = connection.judgmentKey || `${connection.fromId}-${connection.toId}-${connection.relation}`;
+      if (seen.has(key)) continue;
+      const from = sources.get(connection.fromId), to = sources.get(connection.toId);
+      if (!from || !to) continue;
+      seen.add(key);
+      edges.push({...connection, from, to, stepId: step.id});
+    }
+  }
+  return edges;
+}
+
 function closestFragments(fromRects, toRects) {
   let best = null;
   for (const from of fromRects.filter(isRect)) for (const to of toRects.filter(isRect)) {

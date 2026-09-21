@@ -1,6 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectionPath, layoutConnections, mostConnectedGroup, sourceSlices } from '../src/lib/connection-layout.js';
+import { connectionPath, layoutConnections, mostConnectedGroup, passageConnections, sourceSlices } from '../src/lib/connection-layout.js';
+
+test('passage connections list every accepted line once with endpoints from the first step carrying it', () => {
+  const s1 = {id:'c1',start:0,end:3}, s2 = {id:'c2',start:4,end:7}, s3 = {id:'c3',start:8,end:10};
+  const trace = {steps:[
+    {id:'s0', groups:[{id:'g1',sources:[s1]},{id:'g2',sources:[s2]}], connections:[{fromId:'c1',toId:'c2',judgmentKey:'connection_c1_c2',relation:'predicate_argument',groupId:'g2',groupIds:['g1','g2']}]},
+    {id:'s1', groups:[{id:'g3',sources:[s1,s2]},{id:'g4',sources:[s3]}], connections:[
+      {fromId:'c1',toId:'c2',judgmentKey:'connection_c1_c2',relation:'predicate_argument',groupId:'g3',groupIds:['g3']},
+      {fromId:'c2',toId:'c3',judgmentKey:'connection_c2_c3',relation:'same_referent',groupId:'g4',groupIds:['g3','g4']},
+      {fromId:'c9',toId:'c3',judgmentKey:'connection_c9_c3',relation:'same_referent',groupId:'g4',groupIds:['g4']},
+    ]},
+  ]};
+  const edges = passageConnections(trace);
+  assert.deepEqual(edges.map(edge => [edge.judgmentKey, edge.stepId, edge.from.id, edge.to.id]), [
+    ['connection_c1_c2','s0','c1','c2'],
+    ['connection_c2_c3','s1','c2','c3'],
+  ]);
+  assert.deepEqual(passageConnections({steps:[]}), []);
+  assert.deepEqual(passageConnections(null), []);
+});
 
 const rect = (left, top, right, bottom = top + 20) => ({left,top,right,bottom});
 

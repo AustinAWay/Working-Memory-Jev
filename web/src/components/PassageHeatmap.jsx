@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Minus, X } from 'lucide-react';
 import { buildMemoryTrace, loadTone, sourceParts } from '../lib/memory-trace.js';
-import { mostConnectedGroup } from '../lib/connection-layout.js';
+import { mostConnectedGroup, passageConnections } from '../lib/connection-layout.js';
 import { RELATION_LABELS } from '../lib/semantic-connections.js';
 import SourceConnections from './SourceConnections.jsx';
 import '../heatmap.css';
@@ -69,10 +69,15 @@ export default function PassageHeatmap({ analysis, scenarios, capacity, onInspec
     const to = allSources.find(source => source.id === connection.toId);
     return from && to ? [{ ...connection, from, to }] : [];
   }) : [], [selectedStep, selectedGroup]);
+  // Every accepted line is visible by default; selecting a slot narrows the
+  // drawing to that slot's lines.
+  const allConnections = useMemo(() => passageConnections(trace), [trace]);
+  const visibleConnections = selectedGroup ? selectedConnections : allConnections;
+  const connectionMode = selectedGroup ? 'focused' : 'all';
 
   return <section className="passage-heatmap" aria-labelledby={headingId}>
     <div className="heatmap-heading"><h3 id={headingId}>Estimated load <span>· select text to inspect</span></h3><span className="heatmap-key" aria-label="Pale means lower load; red means above the selected slot capacity; gray means not assessed"><span className="heatmap-key-word">Low</span><i className="heatmap-key-light" /><i className="heatmap-key-medium" /><i className="heatmap-key-high" /><i className="heatmap-key-over" /><span className="heatmap-key-word">Over {capacity}</span><i className="heatmap-key-unknown" /><span className="sr-only">Not assessed</span></span></div>
-    <div className={`heatmap-passage ${selectedConnections.length ? 'with-connections' : ''}`} ref={passageRef} aria-label="Passage with estimated memory load">
+    <div className={`heatmap-passage ${visibleConnections.length ? `with-connections connections-${connectionMode}` : ''}`} ref={passageRef} aria-label="Passage with estimated memory load">
       {trace.parts.map(part => {
         const step = stepsById.get(part.stepId);
         const sentence = sentencesById.get(part.sentenceId);
@@ -86,7 +91,7 @@ export default function PassageHeatmap({ analysis, scenarios, capacity, onInspec
           {sentence && part.end === sentence.end && <sup className={`heatmap-sentence-peak heat-${loadTone(sentence.peak, capacity)}`} aria-label={`Sentence ${sentence.index + 1} ${sentence.incomplete ? 'highest assessed' : 'peak'}: ${slotText(sentence.peak)}`}>{sentence.peak === null ? '?' : sentence.peak}{sentence.incomplete && sentence.peak !== null ? '?' : ''}</sup>}
         </span>;
       })}
-      {selectedConnections.length > 0 && <SourceConnections containerRef={passageRef} connections={selectedConnections} layoutKey={analysis.id} />}
+      {visibleConnections.length > 0 && <SourceConnections containerRef={passageRef} connections={visibleConnections} layoutKey={`${analysis.id}-${connectionMode}`} />}
     </div>
 
     {selectedStep && <div className="memory-inspector" id={inspectorId}>

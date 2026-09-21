@@ -21,6 +21,8 @@
 .source-connection { color: #507b69; }
 .source-connection-line { fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; opacity: .85; }
 .source-connection.uncertain .source-connection-line { stroke-dasharray: 3 3; }
+.heatmap-passage.connections-all .source-connection-line { opacity: .55; }
+.heatmap-passage.connections-all .source-connection circle { opacity: .7; }
 .source-connection circle { fill: currentColor; }
 .heatmap-part { white-space: inherit; }
 .heatmap-step { display: inline; margin: 0; padding: 2px 0; border: 0; border-radius: 2px; background: var(--heat-fill); color: inherit; font: inherit; line-height: inherit; text-align: left; white-space: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .12s; cursor: pointer; -webkit-tap-highlight-color: transparent; }
