@@ -77,7 +77,9 @@ npm test
 npm run build
 ```
 
-The release preceding repository publication recorded **316 backend tests and 215 frontend tests passing**. These are a historical checkpoint, not a substitute for running the current checkout. The actual current test output is authoritative.
+The release preceding repository publication recorded **316 backend tests and 215 frontend tests passing**; the 2026-09-21 changes recorded **348 and 220**. These are historical checkpoints, not a substitute for running the current checkout. The actual current test output is authoritative.
+
+Live accuracy work should follow the pattern in the [2026-09-21 benchmark record](evaluation/2026-09-21-live-benchmark.md): run every case twice, score the rubric, and report stability and cost alongside accuracy. Python needs to be 3.12 or newer; on a Mac without one, `uv venv --python 3.12 .venv` followed by `uv pip install --python .venv/bin/python -r requirements.lock` works (a uv-created venv has no `pip`, so use `uv pip` for later installs too). The system `python3` on macOS is 3.9 and will install the lock file but fail every request.
 
 Useful focused runs from the repository root:
 

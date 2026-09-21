@@ -1,86 +1,81 @@
-Working Memory Jev Proprietary Evaluation License
-Version 1.0 — 18 September 2026
+Working Memory Jev License
+Version 2.0 — 21 September 2026
 
-Copyright (c) 2026 AustinAWay. All rights reserved.
+Copyright (c) 2026 AustinAWay. All rights reserved except as granted below.
 
 1. Scope and ownership
 
 This license applies to original source code, documentation, and other material
 in this repository to the extent that the copyright or other applicable rights
 are owned or controlled by AustinAWay (the "Licensor"). That material is the
-"Software." The Software is proprietary and is not offered under an open-source
-license. No ownership is transferred. Rights not expressly granted are reserved.
+"Software." No ownership is transferred. Rights not expressly granted are
+reserved.
 
 Third-party software, models, dependencies, and separately identified material
 are excluded from this license and remain subject to their respective terms.
 This license does not claim ownership of those materials, your input content,
 or rights that the Licensor does not own or control.
 
-2. Limited evaluation permission
+2. Free use
 
-Subject to these terms, the Licensor grants you a limited, nonexclusive,
-nontransferable, nonsublicensable, revocable permission to download, inspect,
-run locally, and privately modify the Software solely for your personal or
-internal evaluation. An organization may conduct an internal evaluation, but
-this permission does not authorize operational, production, hosted-service,
-or commercial exploitation of the Software. Retain this license and all
-applicable copyright and attribution notices in permitted copies.
+Subject to sections 3 and 4, the Licensor grants you a nonexclusive,
+worldwide, royalty-free permission to download, run, study, modify, and share
+the Software and modified versions, for any purpose, when you are:
 
-3. Uses requiring separate permission
+  (a) an individual acting on your own behalf, or
+  (b) an organization with no more than one employee, or
+  (c) anyone using the Software for a non-commercial purpose, including
+      personal study, classroom teaching, research, and evaluation.
 
-Except for section 6 or separate written permission from the Licensor, you may
-not distribute, publish, sublicense, sell, rent, or otherwise provide the
-Software or modified versions to others; offer it as a hosted or managed
-service; or incorporate it into a production system, commercial offering, or
-service for third parties. Evaluation does not grant permission to deploy the
-Software in ordinary teaching or business operations. Contact the Licensor for
-permission for uses outside section 2.
+Copies and modified versions you share must keep this license and all
+applicable copyright and attribution notices, and recipients receive the
+Software under these same terms.
+
+3. Uses that require permission first
+
+The following require the Licensor's written permission before they begin:
+
+  (a) use of the Software, or of a modified version, by or on behalf of an
+      organization with more than one employee, for any purpose; and
+  (b) commercial use by anyone, meaning use that is intended for or directed
+      toward commercial advantage or monetary compensation, including offering
+      the Software or a modified version as a product, a hosted or managed
+      service, or part of a paid service to others.
+
+To request permission, email the Licensor at austin.way@alpha.school and state
+who you are, the organization involved, and how the Software will be used.
+Permission is granted when the Licensor confirms it in writing. The Licensor
+may grant it freely, attach conditions, ask for a separate written agreement,
+or decline. A request that goes unanswered is not permission.
 
 No trademark, endorsement, or patent license is granted. Access to any external
-API requires your own authorization and compliance with that provider's terms.
+API, including TypeSafe's Jev API, requires your own authorization and
+compliance with that provider's terms.
 
-4. Revocation and termination
+4. Termination and future terms
 
-To the extent permitted by applicable law and subject to section 6 and any
-controlling separate written agreement, the Licensor may suspend or revoke
-any or all permissions granted by this license, for any reason or no reason,
-at any time. Notice may be given directly to you or by a conspicuous notice
-in this repository identifying this license and the effective date. Revocation
-takes effect on the date stated in that notice, no earlier than the notice.
-Permission also terminates automatically upon your breach of these terms.
+Your permission under section 2 ends automatically if you breach these terms,
+and permission granted under section 3 ends according to its own conditions or
+on the Licensor's written notice for breach. After termination, stop the use
+that depended on the ended permission and delete copies and modifications in
+your possession or control, except where retention or another use is
+independently authorized or required by applicable law, section 5, or a
+separate written agreement.
 
-After termination or effective revocation, stop all use authorized solely by
-this license and delete copies and modifications in your possession or control,
-except to the extent retention or another use is independently authorized or
-required by applicable law, the rights preserved in section 6, or a separate
-written agreement. Any retained archival copy may not be used under the
-terminated evaluation permission. Revocation does not retrospectively turn
-conduct permitted before its effective date into a breach of this license.
+The Licensor may offer future versions under different terms and may require a
+separate agreement for uses that need permission. No updates, support, or
+future license is promised. A fee is never imposed by a repository notice
+alone; any paid arrangement requires a separate agreement.
 
-5. Future access and commercial terms
-
-The Licensor may discontinue free evaluation, restrict future availability,
-offer future versions under different terms, or require a separate paid license
-for continued use otherwise requiring the Licensor's permission. No perpetual
-free access, updates, support, or future license is promised. A fee is not
-automatically imposed on you by a repository notice: any paid permission
-requires a separate agreement. Previously permitted use is not retroactively
-charged under this license. A separate written agreement governs the rights
-and payment obligations that it expressly covers.
-
-6. Public-platform rights and legal exceptions
+5. Public-platform rights and legal exceptions
 
 Nothing in this license withdraws or limits rights that must be granted under
 the applicable GitHub Terms of Service, including public-repository viewing
 and forking through GitHub as those terms permit, or rights and exceptions
-that cannot lawfully be restricted. Those independently applicable rights are
-not expanded by this license into unrestricted off-platform redistribution,
-commercial use, or a general open-source license. Public availability does not
-make the Software public domain. The Licensor does not represent that public
-copies or forks can be technically recalled or that all independently granted
-rights can be revoked.
+that cannot lawfully be restricted. Public availability does not make the
+Software public domain.
 
-7. No warranty; limitation of liability
+6. No warranty; limitation of liability
 
 TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE SOFTWARE IS PROVIDED "AS IS" AND
 "AS AVAILABLE," WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
@@ -93,14 +88,14 @@ CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE,
 WHETHER IN CONTRACT, TORT, OR OTHERWISE. NOTHING HERE EXCLUDES LIABILITY
 THAT CANNOT LAWFULLY BE EXCLUDED.
 
-8. Other terms
+7. Other terms
 
 A separate written agreement with the Licensor controls in the event of a
 conflict concerning the rights it covers. Failure to enforce a term does not
 waive it. If a term is unenforceable, the remaining terms continue to apply
-to the extent permitted by law. Ownership, restrictions on unlicensed use,
-public-platform and statutory exceptions, and the warranty and liability
-provisions survive termination to the extent applicable.
+to the extent permitted by law. Ownership, the permission requirements in
+section 3, public-platform and statutory exceptions, and the warranty and
+liability provisions survive termination to the extent applicable.
 
-For permissions or commercial licensing, contact the repository owner:
-https://github.com/AustinAWay/Working-Memory-Jev
+Contact: austin.way@alpha.school
+Repository: https://github.com/AustinAWay/Working-Memory-Jev

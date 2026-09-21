@@ -4,7 +4,7 @@ Passage helps educators inspect where instructional text may ask a learner to ho
 
 **This is an experimental teaching aid.** Its slot estimates and confidence labels are not validated measurements of a student's memory or calibrated probabilities of overload. Research motivates the design; it does not validate the app's numerical predictions. See [research and practical use](docs/research-and-use.md).
 
-**Proprietary source, publicly viewable.** Copyright © 2026 AustinAWay. Local evaluation is allowed only under the [revocable proprietary evaluation license](LICENSE). Production, hosted, or other commercial use requires separate written permission. This repository is not open source. See [licensing and access](docs/licensing.md).
+**Free for individuals and non-commercial use; ask first otherwise.** Copyright © 2026 AustinAWay, under the [Working Memory Jev License](LICENSE). Individuals, one-person organizations, and anyone using it non-commercially may use, modify, and share it. An organization with more than one employee, or any commercial use, needs written permission first: email **austin.way@alpha.school** with who you are and how you will use it. This is publicly readable source under custom terms, not an open-source license. See [licensing and access](docs/licensing.md).
 
 ## What it does
 
@@ -77,7 +77,10 @@ Current versions: Jev `jev-1.13.0`; prompt `passage-2026-09-21.2`; frontend scor
 | [Troubleshooting](docs/troubleshooting.md) | Missing configuration, invalid decisions, provisional results, and stale builds |
 | [Research and use](docs/research-and-use.md) | Research basis, practical learner context, and validation limits |
 | [Security](SECURITY.md) | Credential handling, transmitted data, exports, and responsible reporting |
-| [Licensing](docs/licensing.md) | Ownership, revocation, paid use, public forks, and third-party rights |
+| [Connection lines](docs/connection-lines.md) | What the lines between words mean, their colors, which ones indicate load, and known parser limits |
+| [Accuracy benchmark](docs/evaluation/2026-09-21-live-benchmark.md) | The live benchmark behind the 2026-09-21 changes: method, numbers, what moved |
+| [Changelog](CHANGELOG.md) | What changed, by date |
+| [Licensing](docs/licensing.md) | Free use, when to ask permission, public forks, and third-party rights |
 | [Documentation index](docs/index.md) | Current guides and clearly labeled historical evaluations |
 
 Historical reports preserve failed cases as well as successes. They are development evidence, not a benchmark of measured student overload.

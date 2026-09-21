@@ -1,6 +1,6 @@
 # Contributions and feedback
 
-This is a proprietary project. Public availability is for inspection and the limited evaluation allowed by [LICENSE](LICENSE), not an invitation to redistribute or commercially use the code.
+This project is published under the custom [Working Memory Jev License](LICENSE): free for individuals and non-commercial use, and permission-first for organizations with more than one employee and for any commercial use (email austin.way@alpha.school). Contributions are welcome under the process below.
 
 Bug reports and suggested improvements are welcome. Include the app/prompt version, expected behavior, actual behavior, and a minimal synthetic passage that reproduces the problem. Describe the learner assumptions without identifying a real student. Never include API keys, authorization headers, private exports, account information, or confidential source text. See [SECURITY.md](SECURITY.md) for sensitive reports.
 

@@ -1,35 +1,39 @@
 # Licensing, ownership, and access
 
-The repository is **public with proprietary terms**, at the owner's direction. The controlling text is the [Working Memory Jev Proprietary Evaluation License](../LICENSE), copyright © 2026 AustinAWay. This guide explains its intended operation; it does not replace the license or promise enforceability in every jurisdiction.
+The controlling text is the [Working Memory Jev License, version 2.0](../LICENSE), copyright © 2026 AustinAWay. This guide explains how it is meant to work; it does not replace the license or promise enforceability in every jurisdiction.
 
-## What is allowed
+## The short version
 
-The license grants limited permission to inspect, run locally, and privately modify the owner's original material for personal or internal evaluation. An organization can evaluate it internally. Production teaching use, business operation, hosted services, redistribution outside the applicable GitHub rights, and commercial offerings require separate written permission.
+- **Individuals, one-person organizations, and anyone using it non-commercially:** use it, change it, share it. Keep the license and notices attached.
+- **Organizations with more than one employee:** email **austin.way@alpha.school** before using it, for any purpose. Say who you are, which organization, and what for. Use starts when the owner confirms in writing.
+- **Commercial use by anyone:** same email, same rule. A product, a hosted service, or a paid service built on this code needs written permission first.
 
-This is publicly readable proprietary source, not an open-source release. Neither publishing on GitHub nor permitting evaluation gives recipients ownership of the owner's code. The owner retains the rights they own or control; the license does not create rights over third-party dependencies or material that is not protectable under applicable law.
+That is the whole policy. There is no fee set by the repository; if a paid arrangement is ever appropriate it needs its own agreement.
 
-## Revocation and future charging
+## What "requires permission" means in practice
 
-The owner reserves the right to revoke the evaluation permission for any reason or no reason, subject to applicable law, the platform exception, and any separate controlling agreement. The license provides for direct notice or a conspicuous repository notice with an effective date. After revocation, recipients must stop the use dependent on that permission and delete covered copies, subject to the stated legal and contractual exceptions.
+A request is an email. The owner may say yes, attach conditions, ask for a separate agreement, or say no. Silence is not permission. Permission applies to the organization and use described in the request; a new organization or a materially different use needs a new request.
 
-The owner can offer paid licenses, stop offering free evaluation, and use different terms for future versions. This does not create a retroactive bill or automatically enroll anyone in a subscription. A paid arrangement needs its own agreement. Authorized past conduct does not become a past breach merely because permission ends later.
+"Employee" is meant plainly: a company, school, district, nonprofit, or agency with more than one person working for it. A solo developer or a single-person consultancy falls under free use. A team of two does not.
 
-For an actual revocation, identify the affected grant and effective date clearly, retain a record of the notice, and have qualified counsel review the notice and any conflicting agreements. A source-code license alone does not implement subscription billing or a technical access-control system.
+"Commercial" is meant plainly too: use directed at commercial advantage or payment. Teaching a class with it, studying it, or evaluating it is not commercial.
+
+## Ownership
+
+This is publicly readable source under custom terms, not an open-source release, because the permission requirements in section 3 of the license are not open-source compatible. Publishing on GitHub does not give recipients ownership of the owner's code. The owner keeps the rights they own or control; the license creates no rights over third-party dependencies or material that is not protectable under applicable law.
 
 ## What a public repository cannot promise
 
-GitHub's Terms of Service grant other users certain rights to view and fork public repositories through the service. The license expressly preserves those rights and applicable statutory exceptions. A repository license cannot guarantee removal of copies people already downloaded, delete their independent backups, or override GitHub's terms. The [GitHub terms, section D](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#d-user-generated-content) explain the platform licenses; GitHub also explains the distinction between exclusive copyright and public-platform rights in its [no-license guidance](https://choosealicense.com/no-permission/).
-
-Closing or removing this repository later would control future access to this particular repository, but would not reliably recall public copies. Licensing restrictions are legal conditions, not digital copy protection. The app has no remote shutdown or licensing server. Its API credential belongs to the operator, so another person's independently authorized Jev key is not controlled by this repository owner.
+GitHub's Terms of Service grant other users certain rights to view and fork public repositories through the service. The license preserves those rights and applicable statutory exceptions. A repository license cannot recall copies people already downloaded. Licensing restrictions are legal conditions, not copy protection. The app has no licensing server or remote shutdown. Its API credential belongs to the operator; another person's independently authorized Jev key is not controlled by this repository owner. See the [GitHub terms, section D](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#d-user-generated-content).
 
 ## Other people's rights
 
-Libraries and the language model retain their own licenses. This proprietary license does not revoke their permissions, transfer their copyright to the owner, or replace notices required by those projects. See [third-party notices](../THIRD_PARTY_NOTICES.md).
+Libraries and the language model keep their own licenses. This license does not revoke their permissions, transfer their copyright to the owner, or replace notices required by those projects. See [third-party notices](../THIRD_PARTY_NOTICES.md).
 
-Outside contributions can also create separate ownership interests. For that reason, [contribution policy](../CONTRIBUTING.md) requires a separate, owner-approved written agreement before accepting outside code. Opening a pull request does not, by itself, assign the contributor's copyright to the owner. Existing private agreements must be considered before changing licensing terms.
+Outside contributions create separate ownership interests. [Contribution policy](../CONTRIBUTING.md) requires a written contributor agreement before outside code is accepted. Opening a pull request does not by itself assign copyright.
 
 ## Before relying on these terms commercially
 
-These are custom terms expressing the owner's requested policy, not a legal opinion or a guarantee of enforceability. A qualified attorney should review the ownership chain, revocation and notice provisions, contributor arrangements, and commercial agreement before the owner relies on them for paid licensing or enforcement. Copyright protection and contractual obligations depend on the facts and applicable law. General background is available from the [U.S. Copyright Office](https://www.copyright.gov/what-is-copyright/).
+These are custom terms expressing the owner's requested policy, not a legal opinion. A qualified attorney should review the ownership chain, the permission mechanism, contributor arrangements, and any commercial agreement before the owner relies on them for enforcement or paid licensing. General background: the [U.S. Copyright Office](https://www.copyright.gov/what-is-copyright/).
 
-For permissions, contact [AustinAWay through the repository](https://github.com/AustinAWay/Working-Memory-Jev). Do not post credentials or confidential contract details in a public issue.
+For permissions, email austin.way@alpha.school. Do not post credentials or confidential contract details in a public issue.

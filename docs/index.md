@@ -14,6 +14,8 @@ Passage is an experimental Jev-powered teaching review tool. Current guides desc
 | [Development](development.md) | Source layout, local tests, builds, live evaluation, and safe changes |
 | [Research and practical use](research-and-use.md) | How to supply learner context and interpret estimates |
 | [Provisional estimates](provisional-estimates.md) | Current behavior when usable Jev primary groups coexist with unresolved relationship checks |
+| [Connection lines](connection-lines.md) | What the lines between words mean, their colors, which ones indicate load, and known parser limits |
+| [Changelog](../CHANGELOG.md) | What changed, by date |
 
 The selected prompt is `passage-2026-09-21.2`. Current frontend scoring uses `relational-provisional-counts-v2`: primary Jev groups plus accepted extra relationship units, with Low confidence and provisional labels when supplementary accounting is unresolved. Missing primary analysis still has no automatic count.
 
@@ -36,6 +38,7 @@ The selected prompt is `passage-2026-09-21.2`. Current frontend scoring uses `re
 | [Active memory](active-memory.md) | Earlier active/background grouping design and assumptions |
 | [Active-memory evaluation](active-memory-evaluation.md) | Earlier live evaluation, not measured student performance |
 | [Load estimates](load-estimates.md) | Original average/peak scoring design; current availability behavior is in provisional estimates |
+| [2026-09-21 live benchmark](evaluation/2026-09-21-live-benchmark.md) | Current record: the live measurements behind sampling, gated units, prompt fixes, and connection proposals, with raw JSON |
 
 The strict-gate report includes unavailable averages that the current provisional-scoring fix restores. That repair improves usability; it does not erase the report's semantic errors or establish empirical accuracy. A green software test is not a validated working-memory prediction.
 

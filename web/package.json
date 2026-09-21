@@ -2,7 +2,7 @@
   "name": "passage-web",
   "version": "1.0.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

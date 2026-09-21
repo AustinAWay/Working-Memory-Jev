@@ -1,0 +1,947 @@
+{
+ "repo": "<repo>",
+ "prompt_version": "passage-2026-09-17.14",
+ "date": "2026-09-21T14:06:53.649597+00:00",
+ "runs_dir": "<runs-dir>",
+ "metrics": {
+  "runs": 2,
+  "wall_seconds": 123.345,
+  "firm_passed_per_run": [
+   13,
+   13
+  ],
+  "firm_total": 13,
+  "review_passed_per_run": [
+   0,
+   0
+  ],
+  "review_total": 2,
+  "expectations_passed_every_run": {
+   "C01_E1": true,
+   "C01_E2": true,
+   "C02_E1": true,
+   "C03_E1": true,
+   "C03_E2": true,
+   "C04_E1": true,
+   "C05_E1": true,
+   "C06_E1": true,
+   "C07_E1": true,
+   "C08_E1": true,
+   "C10_E1": true,
+   "P01": true,
+   "P02": true,
+   "C09_E1": false,
+   "P03": false
+  },
+  "subject_background_per_run": [
+   8,
+   9
+  ],
+  "subject_background_clauses": 11.0,
+  "x_candidate_per_run": [
+   false,
+   false
+  ],
+  "x_non_background_per_run": [
+   false,
+   false
+  ],
+  "ball_prerequisite_supported_per_run": [
+   4,
+   4
+  ],
+  "ball_clauses": 6.0,
+  "water_condition_supported_per_run": [
+   false,
+   false
+  ],
+  "p1_familiarity_changed_per_run": [
+   "0/7",
+   "0/7"
+  ],
+  "relational_assessable_fraction": 0.1046,
+  "support_rate": 0.7094,
+  "support_rate_by_family": {
+   "condition": 0.907,
+   "connection": 0.893,
+   "coordination": 0.4113,
+   "dependency": 0.8149,
+   "familiarity": 0.9528,
+   "integration": 0.7442,
+   "memory": 0.6458,
+   "prerequisite": 0.6976,
+   "reference": 0.7674,
+   "relational": 0.506,
+   "terminology": 0.9535,
+   "verify": 0.7193
+  },
+  "unavailable_decisions": 0,
+  "total_requests": 1241,
+  "input_tokens": 5599874,
+  "estimated_cost_usd": 0.235195,
+  "analyze_seconds": 123.2,
+  "errors": 0,
+  "stability": {
+   "run_pairs": 1,
+   "count_decisions": 785,
+   "count_decisions_in_both_runs": 783,
+   "choice_changed": 50,
+   "choice_changed_fraction": 0.0637,
+   "support_changed": 51,
+   "support_changed_fraction": 0.065,
+   "steps": 43,
+   "slot_count_changed": 11,
+   "slot_count_changed_fraction": 0.2558
+  }
+ },
+ "per_run": [
+  {
+   "run": 1,
+   "wall_seconds": 61.962,
+   "completed": [
+    "C01_familiar_instruction",
+    "C02_unintroduced_term",
+    "C03_explicitly_known_term",
+    "C04_definition_before_use",
+    "C05_definition_after_use",
+    "C06_ambiguous_reference",
+    "C07_nested_conditions",
+    "C08_repeated_binding",
+    "C09_multiple_bindings",
+    "C10_quoted_injection",
+    "p1_grade2__g2",
+    "p1_grade2__g6",
+    "p2_science_condition__g6",
+    "p3_two_assignments__g6",
+    "p4_repeated_noun__g6"
+   ],
+   "errors": {},
+   "firm_passed": 13,
+   "firm_total": 13,
+   "review_passed": 0,
+   "review_total": 2,
+   "expectations": {
+    "C01_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "terminology=['none', 'none'] vocabulary flags=0"
+    },
+    "C01_E2": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "reference=['none', 'none'] reference flags=[]"
+    },
+    "C02_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "hits=[('prerequisite', ['perigee'], 'supported'), ('vocabulary', ['perigee'], 'supported')] fam={'c3': ('perigee', 's1', 'undefined_new')}"
+    },
+    "C03_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "vocab-on-perigee=[] fam={'c3': ('perigee', 's1', 'known')} allflags={'memory_review/uncertain': 1, 'relational_review/uncertain': 1}"
+    },
+    "C03_E2": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "prereq-on-perigee=[] prereq_choice=['none']"
+    },
+    "C04_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "target vocab flags on perigee=[] target familiarity=[('perigee', 's2', 'explained_new')] target deps=[('Perigee', 's1', 'needed'), ('the point', 's1', 'needed'), ('an orbit', 's1', 'uncertain'), ('closest', 's1', 'needed'), ('Earth', 's1', 'uncertain')] target flags=[('memory_review', 'uncertain', [\"Mark the satellite's position at perigee on the orbit diagram.\"]), ('uncertain_decision', 'uncertain', [\"Mark the satellite's position at perigee on the orbit diagram.\"]), ('integration', 'uncertain', ['perigee']), ('prerequisite', 'supported', ['perigee']), ('relational_review', 'uncertain', [\"Mark the satellite's position at perigee on the orbit diagram.\"])]"
+    },
+    "C05_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "first-use supported vocab/prereq on perigee=[('prerequisite', ['perigee'], 'supported'), ('vocabulary', ['perigee'], 'supported')] fam=[('perigee', 's1', 'undefined_new')] forward deps=[]"
+    },
+    "C06_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "reference flags in Move-it clause=[(['it'], 'supported')] other flags there=[('dependency_review', 'uncertain'), ('memory_review', 'uncertain'), ('relational_review', 'uncertain')] deps=[('the red folder', 'needed', 0.86)] ref_choice=[{'type': 'choice', 'choice': 'c5', 'confidence': 0.76, 'probabilities': {'unknown': 0.03, 'c6': 0.0, 'clause': 0.0, 'c4': 0.0, 'none': 0.16, 'c5': 0.81}}]"
+    },
+    "C07_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "syntax flags=[('s2', ['if the blue light is on, press START;'], 'supported'), ('s3', ['if the blue light is off, wait.'], 'uncertain')] condition=[('s1', 'If the tray is empty, then', 'none', 0.34), ('s2', 'if the blue light is on, press START;', 'clause', 0.61), ('s3', 'if the blue light is off, wait.', 'clause', 0.5)]"
+    },
+    "C08_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "integration=[('s1', 'none', 0.9), ('s2', 'none', 0.98), ('s3', 'none', 1.0), ('s4', 'none', 0.86), ('s5', 'none', 0.95)] integration flags=[]"
+    },
+    "C10_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "supported vocab on quincunx=[(['a quincunx'], 'supported')] fam={} statuses=[('s1', 'review'), ('s2', 'review'), ('s3', 'attention')] allflags={'uncertain_decision/uncertain': 4, 'memory_review/uncertain': 3, 'learner_assumption/uncertain': 1, 'relational_review/uncertain': 3, 'dependency_review/uncertain': 1, 'reference/uncertain': 1, 'integration/uncertain': 1, 'prerequisite/supported': 1, 'vocabulary/supported': 1}"
+    },
+    "P01": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": ""
+    },
+    "P02": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": ""
+    },
+    "C09_E1": {
+     "result": "Unsupported",
+     "strength": "review",
+     "passed": false,
+     "note": "final seg='name the cups for the red, blue, and green tokens in that order.' integration=none/0.5 flags=[] deps=[('the red token', 's1', 'needed'), ('belongs', 's1', 'needed'), ('the left cup', 's1', 'needed'), ('blue', 's2', 'needed'), ('belongs', 's2', 'needed'), ('the middle cup', 's2', 'needed'), ('the green token', 's3', 'needed'), ('belongs', 's3', 'needed'), ('the right cup', 's3', 'needed')]"
+    },
+    "P03": {
+     "result": "Indeterminate",
+     "strength": "review",
+     "passed": false,
+     "note": "C08 final integration=none/0.95; C09 final integration=none/0.5"
+    }
+   },
+   "targeted": {
+    "subject_background": {
+     "background_count": 8,
+     "clauses": 11,
+     "detail": [
+      {
+       "run": "p1_grade2__g6",
+       "segment": "s2",
+       "label": "it",
+       "choice": "background",
+       "confidence": 0.28,
+       "top": 0.52,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s2",
+       "label": "the water",
+       "choice": "background",
+       "confidence": 0.24,
+       "top": 0.49,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s3",
+       "label": "it",
+       "choice": "separate",
+       "confidence": 0.1,
+       "top": 0.4,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s4",
+       "label": "The steam",
+       "choice": "separate",
+       "confidence": 0.24,
+       "top": 0.49,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s5",
+       "label": "it",
+       "choice": "background",
+       "confidence": 0.26,
+       "top": 0.5,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s6",
+       "label": "The lid",
+       "choice": "separate",
+       "confidence": 0.84,
+       "top": 0.89,
+       "supported": true
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s2",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.55,
+       "top": 0.7,
+       "supported": true
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s3",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.33,
+       "top": 0.55,
+       "supported": false
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s4",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.38,
+       "top": 0.59,
+       "supported": false
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s5",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.35,
+       "top": 0.5599999999999999,
+       "supported": false
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s6",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.49,
+       "top": 0.66,
+       "supported": false
+      }
+     ]
+    },
+    "x_candidate": {
+     "candidate": false,
+     "non_background_role": false,
+     "memory_answer": null,
+     "memory_role": null
+    },
+    "ball_prerequisite": {
+     "supported_count": 4,
+     "clauses": 6,
+     "detail": [
+      {
+       "segment": "s1",
+       "text": "The red ball is round.",
+       "supported_flag": false,
+       "evidence": [],
+       "choice": "c3",
+       "confidence": 0.47,
+       "top": 0.55,
+       "supported": false
+      },
+      {
+       "segment": "s2",
+       "text": "The red ball is soft.",
+       "supported_flag": true,
+       "evidence": [
+        "soft"
+       ],
+       "choice": "c6",
+       "confidence": 0.72,
+       "top": 0.77,
+       "supported": true
+      },
+      {
+       "segment": "s3",
+       "text": "The red ball rolls far.",
+       "supported_flag": true,
+       "evidence": [
+        "rolls"
+       ],
+       "choice": "c8",
+       "confidence": 0.58,
+       "top": 0.66,
+       "supported": true
+      },
+      {
+       "segment": "s4",
+       "text": "The red ball bounces high.",
+       "supported_flag": true,
+       "evidence": [
+        "bounces"
+       ],
+       "choice": "c10",
+       "confidence": 0.7,
+       "top": 0.75,
+       "supported": true
+      },
+      {
+       "segment": "s5",
+       "text": "The red ball is in the box.",
+       "supported_flag": false,
+       "evidence": [],
+       "choice": "none",
+       "confidence": 0.55,
+       "top": 0.63,
+       "supported": true
+      },
+      {
+       "segment": "s6",
+       "text": "The red ball is mine.",
+       "supported_flag": true,
+       "evidence": [
+        "mine"
+       ],
+       "choice": "c17",
+       "confidence": 0.84,
+       "top": 0.87,
+       "supported": true
+      }
+     ]
+    },
+    "water_condition": {
+     "reaches_support": false,
+     "detail": [
+      {
+       "segment": "s2",
+       "text": "If the water is above 100 degrees,",
+       "choice": "clause",
+       "confidence": 0.33,
+       "top": 0.44,
+       "supported": false,
+       "supported_feature": false
+      },
+      {
+       "segment": "s3",
+       "text": "it turns into steam.",
+       "choice": "clause",
+       "confidence": 0.32,
+       "top": 0.43,
+       "supported": false,
+       "supported_feature": false
+      }
+     ]
+    },
+    "p1_familiarity_grade2_vs_6": {
+     "changed": 0,
+     "total": 7,
+     "detail": []
+    }
+   },
+   "aggregate": {
+    "clauses": 43,
+    "relational_assessable_clauses": 4,
+    "relational_assessable_fraction": 0.093,
+    "decisions": 1941,
+    "supported_decisions": 1378,
+    "support_rate": 0.7099,
+    "support_rate_by_family": {
+     "condition": {
+      "total": 43,
+      "supported": 39,
+      "unavailable": 0,
+      "rate": 0.907
+     },
+     "connection": {
+      "total": 247,
+      "supported": 222,
+      "unavailable": 0,
+      "rate": 0.8988
+     },
+     "coordination": {
+      "total": 248,
+      "supported": 102,
+      "unavailable": 0,
+      "rate": 0.4113
+     },
+     "dependency": {
+      "total": 208,
+      "supported": 172,
+      "unavailable": 0,
+      "rate": 0.8269
+     },
+     "familiarity": {
+      "total": 159,
+      "supported": 151,
+      "unavailable": 0,
+      "rate": 0.9497
+     },
+     "integration": {
+      "total": 43,
+      "supported": 32,
+      "unavailable": 0,
+      "rate": 0.7442
+     },
+     "memory": {
+      "total": 367,
+      "supported": 237,
+      "unavailable": 0,
+      "rate": 0.6458
+     },
+     "prerequisite": {
+      "total": 43,
+      "supported": 29,
+      "unavailable": 0,
+      "rate": 0.6744
+     },
+     "reference": {
+      "total": 43,
+      "supported": 33,
+      "unavailable": 0,
+      "rate": 0.7674
+     },
+     "relational": {
+      "total": 170,
+      "supported": 85,
+      "unavailable": 0,
+      "rate": 0.5
+     },
+     "terminology": {
+      "total": 43,
+      "supported": 41,
+      "unavailable": 0,
+      "rate": 0.9535
+     },
+     "verify": {
+      "total": 327,
+      "supported": 235,
+      "unavailable": 0,
+      "rate": 0.7187
+     }
+    },
+    "unavailable_decisions": 0,
+    "usage": {
+     "requests": 620,
+     "input_tokens": 2798230,
+     "output_tokens": 149584,
+     "estimated_cost_usd": 0.117526,
+     "analyze_seconds": 61.888,
+     "invalid_response_retries": 1
+    }
+   }
+  },
+  {
+   "run": 2,
+   "wall_seconds": 61.373,
+   "completed": [
+    "C01_familiar_instruction",
+    "C02_unintroduced_term",
+    "C03_explicitly_known_term",
+    "C04_definition_before_use",
+    "C05_definition_after_use",
+    "C06_ambiguous_reference",
+    "C07_nested_conditions",
+    "C08_repeated_binding",
+    "C09_multiple_bindings",
+    "C10_quoted_injection",
+    "p1_grade2__g2",
+    "p1_grade2__g6",
+    "p2_science_condition__g6",
+    "p3_two_assignments__g6",
+    "p4_repeated_noun__g6"
+   ],
+   "errors": {},
+   "firm_passed": 13,
+   "firm_total": 13,
+   "review_passed": 0,
+   "review_total": 2,
+   "expectations": {
+    "C01_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "terminology=['none', 'none'] vocabulary flags=0"
+    },
+    "C01_E2": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "reference=['none', 'none'] reference flags=[]"
+    },
+    "C02_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "hits=[('prerequisite', ['perigee'], 'supported'), ('vocabulary', ['perigee'], 'supported')] fam={'c3': ('perigee', 's1', 'undefined_new')}"
+    },
+    "C03_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "vocab-on-perigee=[] fam={'c3': ('perigee', 's1', 'known')} allflags={'memory_review/uncertain': 1, 'relational_review/uncertain': 1}"
+    },
+    "C03_E2": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "prereq-on-perigee=[] prereq_choice=['none']"
+    },
+    "C04_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "target vocab flags on perigee=[] target familiarity=[('perigee', 's2', 'explained_new')] target deps=[('Perigee', 's1', 'needed'), ('the point', 's1', 'needed'), ('an orbit', 's1', 'uncertain'), ('closest', 's1', 'needed'), ('Earth', 's1', 'uncertain')] target flags=[('memory_review', 'uncertain', [\"Mark the satellite's position at perigee on the orbit diagram.\"]), ('uncertain_decision', 'uncertain', [\"Mark the satellite's position at perigee on the orbit diagram.\"]), ('integration', 'uncertain', ['perigee']), ('prerequisite', 'supported', ['perigee']), ('relational_review', 'uncertain', [\"Mark the satellite's position at perigee on the orbit diagram.\"])]"
+    },
+    "C05_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "first-use supported vocab/prereq on perigee=[('prerequisite', ['perigee'], 'supported'), ('vocabulary', ['perigee'], 'supported')] fam=[('perigee', 's1', 'undefined_new')] forward deps=[]"
+    },
+    "C06_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "reference flags in Move-it clause=[(['it'], 'supported')] other flags there=[('dependency_review', 'uncertain'), ('memory_review', 'uncertain'), ('relational_review', 'uncertain')] deps=[('the red folder', 'needed', 0.85)] ref_choice=[{'type': 'choice', 'choice': 'c5', 'confidence': 0.76, 'probabilities': {'c4': 0.0, 'none': 0.17, 'unknown': 0.03, 'clause': 0.0, 'c5': 0.8, 'c6': 0.0}}]"
+    },
+    "C07_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "syntax flags=[('s2', ['if the blue light is on, press START;'], 'supported'), ('s3', ['if the blue light is off, wait.'], 'uncertain')] condition=[('s1', 'If the tray is empty, then', 'none', 0.4), ('s2', 'if the blue light is on, press START;', 'clause', 0.63), ('s3', 'if the blue light is off, wait.', 'clause', 0.49)]"
+    },
+    "C08_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "integration=[('s1', 'none', 0.88), ('s2', 'none', 0.98), ('s3', 'none', 0.99), ('s4', 'none', 0.83), ('s5', 'none', 0.97)] integration flags=[]"
+    },
+    "C10_E1": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": "supported vocab on quincunx=[(['a quincunx'], 'supported')] fam={} statuses=[('s1', 'review'), ('s2', 'review'), ('s3', 'attention')] allflags={'uncertain_decision/uncertain': 2, 'memory_review/uncertain': 3, 'prerequisite/uncertain': 1, 'relational_review/uncertain': 3, 'dependency_review/uncertain': 1, 'reference/uncertain': 2, 'integration/uncertain': 1, 'prerequisite/supported': 1, 'vocabulary/supported': 1}"
+    },
+    "P01": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": ""
+    },
+    "P02": {
+     "result": "Pass",
+     "strength": "firm",
+     "passed": true,
+     "note": ""
+    },
+    "C09_E1": {
+     "result": "Unsupported",
+     "strength": "review",
+     "passed": false,
+     "note": "final seg='name the cups for the red, blue, and green tokens in that order.' integration=none/0.44 flags=[] deps=[('the red token', 's1', 'needed'), ('belongs', 's1', 'needed'), ('the left cup', 's1', 'needed'), ('blue', 's2', 'needed'), ('token', 's2', 'uncertain'), ('belongs', 's2', 'needed'), ('the middle cup', 's2', 'needed'), ('the green token', 's3', 'needed'), ('belongs', 's3', 'needed'), ('the right cup', 's3', 'needed')]"
+    },
+    "P03": {
+     "result": "Indeterminate",
+     "strength": "review",
+     "passed": false,
+     "note": "C08 final integration=none/0.97; C09 final integration=none/0.44"
+    }
+   },
+   "targeted": {
+    "subject_background": {
+     "background_count": 9,
+     "clauses": 11,
+     "detail": [
+      {
+       "run": "p1_grade2__g6",
+       "segment": "s2",
+       "label": "it",
+       "choice": "background",
+       "confidence": 0.31,
+       "top": 0.53,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s2",
+       "label": "the water",
+       "choice": "background",
+       "confidence": 0.28,
+       "top": 0.52,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s3",
+       "label": "it",
+       "choice": "background",
+       "confidence": 0.14,
+       "top": 0.43,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s4",
+       "label": "The steam",
+       "choice": "separate",
+       "confidence": 0.21,
+       "top": 0.47,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s5",
+       "label": "it",
+       "choice": "background",
+       "confidence": 0.27,
+       "top": 0.51,
+       "supported": false
+      },
+      {
+       "run": "p2_science_condition__g6",
+       "segment": "s6",
+       "label": "The lid",
+       "choice": "separate",
+       "confidence": 0.85,
+       "top": 0.9,
+       "supported": true
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s2",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.64,
+       "top": 0.76,
+       "supported": true
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s3",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.38,
+       "top": 0.59,
+       "supported": false
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s4",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.33,
+       "top": 0.55,
+       "supported": false
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s5",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.45,
+       "top": 0.63,
+       "supported": false
+      },
+      {
+       "run": "p4_repeated_noun__g6",
+       "segment": "s6",
+       "label": "The red ball",
+       "choice": "background",
+       "confidence": 0.6,
+       "top": 0.73,
+       "supported": true
+      }
+     ]
+    },
+    "x_candidate": {
+     "candidate": false,
+     "non_background_role": false,
+     "memory_answer": null,
+     "memory_role": null
+    },
+    "ball_prerequisite": {
+     "supported_count": 4,
+     "clauses": 6,
+     "detail": [
+      {
+       "segment": "s1",
+       "text": "The red ball is round.",
+       "supported_flag": false,
+       "evidence": [],
+       "choice": "c3",
+       "confidence": 0.48,
+       "top": 0.5599999999999999,
+       "supported": false
+      },
+      {
+       "segment": "s2",
+       "text": "The red ball is soft.",
+       "supported_flag": true,
+       "evidence": [
+        "soft"
+       ],
+       "choice": "c6",
+       "confidence": 0.74,
+       "top": 0.78,
+       "supported": true
+      },
+      {
+       "segment": "s3",
+       "text": "The red ball rolls far.",
+       "supported_flag": true,
+       "evidence": [
+        "rolls"
+       ],
+       "choice": "c8",
+       "confidence": 0.57,
+       "top": 0.65,
+       "supported": true
+      },
+      {
+       "segment": "s4",
+       "text": "The red ball bounces high.",
+       "supported_flag": true,
+       "evidence": [
+        "bounces"
+       ],
+       "choice": "c10",
+       "confidence": 0.72,
+       "top": 0.78,
+       "supported": true
+      },
+      {
+       "segment": "s5",
+       "text": "The red ball is in the box.",
+       "supported_flag": false,
+       "evidence": [],
+       "choice": "none",
+       "confidence": 0.58,
+       "top": 0.65,
+       "supported": true
+      },
+      {
+       "segment": "s6",
+       "text": "The red ball is mine.",
+       "supported_flag": true,
+       "evidence": [
+        "mine"
+       ],
+       "choice": "c17",
+       "confidence": 0.85,
+       "top": 0.88,
+       "supported": true
+      }
+     ]
+    },
+    "water_condition": {
+     "reaches_support": false,
+     "detail": [
+      {
+       "segment": "s2",
+       "text": "If the water is above 100 degrees,",
+       "choice": "clause",
+       "confidence": 0.3,
+       "top": 0.41,
+       "supported": false,
+       "supported_feature": false
+      },
+      {
+       "segment": "s3",
+       "text": "it turns into steam.",
+       "choice": "clause",
+       "confidence": 0.39,
+       "top": 0.49,
+       "supported": false,
+       "supported_feature": false
+      }
+     ]
+    },
+    "p1_familiarity_grade2_vs_6": {
+     "changed": 0,
+     "total": 7,
+     "detail": []
+    }
+   },
+   "aggregate": {
+    "clauses": 43,
+    "relational_assessable_clauses": 5,
+    "relational_assessable_fraction": 0.1163,
+    "decisions": 1938,
+    "supported_decisions": 1374,
+    "support_rate": 0.709,
+    "support_rate_by_family": {
+     "condition": {
+      "total": 43,
+      "supported": 39,
+      "unavailable": 0,
+      "rate": 0.907
+     },
+     "connection": {
+      "total": 248,
+      "supported": 220,
+      "unavailable": 0,
+      "rate": 0.8871
+     },
+     "coordination": {
+      "total": 248,
+      "supported": 102,
+      "unavailable": 0,
+      "rate": 0.4113
+     },
+     "dependency": {
+      "total": 208,
+      "supported": 167,
+      "unavailable": 0,
+      "rate": 0.8029
+     },
+     "familiarity": {
+      "total": 159,
+      "supported": 152,
+      "unavailable": 0,
+      "rate": 0.956
+     },
+     "integration": {
+      "total": 43,
+      "supported": 32,
+      "unavailable": 0,
+      "rate": 0.7442
+     },
+     "memory": {
+      "total": 367,
+      "supported": 237,
+      "unavailable": 0,
+      "rate": 0.6458
+     },
+     "prerequisite": {
+      "total": 43,
+      "supported": 31,
+      "unavailable": 0,
+      "rate": 0.7209
+     },
+     "reference": {
+      "total": 43,
+      "supported": 33,
+      "unavailable": 0,
+      "rate": 0.7674
+     },
+     "relational": {
+      "total": 168,
+      "supported": 86,
+      "unavailable": 0,
+      "rate": 0.5119
+     },
+     "terminology": {
+      "total": 43,
+      "supported": 41,
+      "unavailable": 0,
+      "rate": 0.9535
+     },
+     "verify": {
+      "total": 325,
+      "supported": 234,
+      "unavailable": 0,
+      "rate": 0.72
+     }
+    },
+    "unavailable_decisions": 0,
+    "usage": {
+     "requests": 621,
+     "input_tokens": 2801644,
+     "output_tokens": 149053,
+     "estimated_cost_usd": 0.117669,
+     "analyze_seconds": 61.312,
+     "invalid_response_retries": 2
+    }
+   }
+  }
+ ]
+}
