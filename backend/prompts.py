@@ -2,7 +2,7 @@
 import json
 import re
 
-from .source_context import learner_profile, occurrence_context
+from .source_context import ReadingSource, learner_profile, occurrence_context
 from .errors import AnalysisError
 from .jev import check_request_size
 
@@ -338,7 +338,12 @@ def _coordination_questions(current, prior, segment, contexts=None):
     return questions
 
 
+def _invalid_source():
+    return AnalysisError('upstream_invalid_response', 'The reading-step source could not be verified. Please try again.', 502)
+
+
 def build_request(passage: str, segment: dict, concepts: list, profile: dict, source_segments=None):
+    source = ReadingSource(passage, segment, concepts, source_segments or [segment], _invalid_source)
     current = [c for c in concepts if c['segment_id'] == segment['id']]
     prior = [c for c in concepts if c['end'] <= segment['start'] and c['segment_id'] != segment['id']]
     warnings = []
@@ -354,26 +359,24 @@ def build_request(passage: str, segment: dict, concepts: list, profile: dict, so
             len(overlap & _words(c['label'])), c['start']), reverse=True)[:MAX_PRIOR_CANDIDATES]
         prior.sort(key=lambda c: c['start'])
         warnings.append(f'Clause {segment["index"] + 1}: dependency checks cover {MAX_PRIOR_CANDIDATES} prior candidate occurrences selected by same-sentence conditional context, phrase overlap, and recency. More distant or differently worded dependencies may be missed; the full available prefix still informs clause judgments.')
-    end = segment.get('_end')
-    if end is None:
-        prefix = passage.encode('utf-16-le')[:segment['end'] * 2].decode('utf-16-le')
-    else:
-        prefix = passage[:end]
-    available_segments = [s for s in source_segments or [segment] if s['end'] <= segment['end']]
-    contexts = {c['id']: occurrence_context(c, segment['end'], available_segments) for c in current + prior}
+    available_segments = list(source.clauses.values())
+    # Standalone callers may omit earlier clause metadata; production supplies it.
+    contexts = {c['id']: source.occurrence_context(c['id'])
+                if source_segments or c['segment_id'] == segment['id']
+                else occurrence_context(c, segment['end'], available_segments) for c in current + prior}
     selected_source_ids = {c['segment_id'] for c in current + prior} | {segment['id']}
     source_clauses = {s['id']: {key: s[key] for key in ('start', 'end', 'sentence_id') if key in s}
                       for s in available_segments if s['id'] in selected_source_ids}
     source_sentences = {}
-    for source in available_segments:
-        sentence_id = source.get('sentence_id')
+    for source_clause in available_segments:
+        sentence_id = source_clause.get('sentence_id')
         if sentence_id:
-            previous = source_sentences.get(sentence_id, {'start': source['start'], 'end': source['end']})
-            source_sentences[sentence_id] = {'start': min(previous['start'], source['start']), 'end': max(previous['end'], source['end'])}
+            previous = source_sentences.get(sentence_id, {'start': source_clause['start'], 'end': source_clause['end']})
+            source_sentences[sentence_id] = {'start': min(previous['start'], source_clause['start']), 'end': max(previous['end'], source_clause['end'])}
     selected_sentence_ids = {s['sentence_id'] for s in source_clauses.values() if 'sentence_id' in s}
     sentence_id = segment.get('sentence_id')
     state = {
-        'passage_prefix': prefix,
+        'passage_prefix': source.prefix,
         'current_clause': segment['text'],
         'reading_point': {'segment_id': segment['id'], 'start': segment['start'], 'end': segment['end'],
                           'sentence_id': sentence_id, 'sentence_start': source_sentences.get(sentence_id, {}).get('start')},

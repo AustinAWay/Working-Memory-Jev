@@ -2,12 +2,39 @@
 import copy
 import json
 
+import pytest
+
+from backend.errors import AnalysisError
 from backend.extraction import extract_passage
 from backend.prompts import build_request
 from backend.source_context import occurrence_context
 
 PROFILE = {'goal': 'Explain which person holds which marble.', 'known_concepts': 'Names, bags, and colors are familiar.',
            'reading_grade': 6, 'presentation': 'spoken', 'capacity': 3}
+
+
+def test_public_reading_point_alone_bounds_the_prefix():
+    passage = 'Water flows. Future secrets appear.'
+    extracted = extract_passage(passage)
+    first = extracted['segments'][0]
+    first['_end'] = len(passage)
+    state, questions, _ = build_request(passage, first, extracted['concepts'], PROFILE, extracted['segments'])
+    assert state['passage_prefix'] == first['text']
+    assert 'Future secrets' not in json.dumps((state, questions))
+
+
+@pytest.mark.parametrize('mutation', ['invented-quote', 'wrong-clause'])
+def test_primary_requests_verify_occurrences_in_their_source_clause(mutation):
+    passage = 'Water fills a cup. Water fills a bag.'
+    extracted = extract_passage(passage)
+    waters = [concept for concept in extracted['concepts'] if concept['label'] == 'Water']
+    if mutation == 'invented-quote':
+        waters[-1]['label'] = 'invented water'
+    else:
+        waters[-1].update(start=waters[0]['start'], end=waters[0]['end'])
+    with pytest.raises(AnalysisError) as exc:
+        build_request(passage, extracted['segments'][-1], extracted['concepts'], PROFILE, extracted['segments'])
+    assert exc.value.code == 'upstream_invalid_response'
 
 
 def text_at(text, start, end):
