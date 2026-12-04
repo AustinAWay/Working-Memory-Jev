@@ -275,6 +275,95 @@ async def _confirm_connections(segments, concepts, profile, source_segments, run
         segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
 
 
+async def _review_relationships(segments, concepts, profile, source_segments, runner):
+    passage = profile['passage']
+    # Reconcile complete relationships with the proposed lexical groups.
+    # Evidence words are reusable; only independently needed, otherwise
+    # unrepresented relationships add a provisional unit. Unknown is never
+    # treated as a zero-cost relationship.
+    relational_batches, proposals_by_segment = [], {}
+    for segment in segments:
+        state, questions, items = build_relational_request(
+            passage, segment, concepts, profile, source_segments)
+        proposals_by_segment[segment['id']] = items
+        # Coverage depends on the completed accounting, not merely the list
+        # of proposed relationships. Asking it simultaneously can add the
+        # same relation once as a predicate and again as "missing" coverage.
+        coverage_keys = {'relational_' + item['id'] for item in items if item['basis'] == ['coverage']}
+        questions = {key: question for key, question in questions.items() if key not in coverage_keys}
+        relational_batches.extend(_supplementary_batches(segment, state, questions))
+    await runner.apply(relational_batches)
+
+    async def check_coverage(affected_segments):
+        coverage_batches = []
+        for segment in affected_segments:
+            base_proposals = [item for item in proposals_by_segment[segment['id']] if item['basis'] != ['coverage']]
+            initial = assemble_relational_memory(segment, base_proposals, segment['judgments'], _supported)
+            accounting = {}
+            for decision in initial['decisions']:
+                reference = decision['represented_by_group_id'] or decision['represented_by_relation_id']
+                accounting[decision['proposal_id']] = decision['role'] + (':' + reference if reference else '')
+            state, questions, items = build_relational_request(
+                passage, segment, concepts, profile, source_segments, coverage_accounting=accounting)
+            proposals_by_segment[segment['id']] = base_proposals + [item for item in items if item['basis'] == ['coverage']]
+            coverage_batches.extend(_supplementary_batches(segment, state, questions))
+        await runner.apply(coverage_batches)
+
+    async def confirm_accounting(affected_segments):
+        batches = []
+        for segment in affected_segments:
+            state, questions = build_relational_confirmation_request(
+                passage, segment, concepts, profile, source_segments,
+                proposals_by_segment[segment['id']])
+            batches.extend(_supplementary_batches(segment, state, questions))
+        await runner.apply(batches)
+
+    await check_coverage(segments)
+    await confirm_accounting(segments)
+
+    # One bounded correction attempt can recover a disputed representation.
+    # Keep the first decisions for review; corrected choices still require
+    # the same source check. Neither a rejected claim nor a retry itself is
+    # evidence for a replacement count.
+    repair_segments, repair_batches = [], []
+    for segment in segments:
+        items = proposals_by_segment[segment['id']]
+        initial = assemble_relational_memory(segment, items, segment['judgments'], _supported, require_confirmation=True)
+        if initial['assessable']:
+            continue
+        repair_segments.append(segment)
+        segment['relational_review_history'] = [{
+            'reason': 'Unresolved relationship accounting prompted one source-based correction attempt.',
+            'proposals': copy.deepcopy(items),
+            'judgments': copy.deepcopy({key: answer for key, answer in segment['judgments'].items()
+                if key.startswith(('relational_', 'verify_relational_'))}),
+        }]
+        state, questions = build_relational_repair_request(
+            passage, segment, concepts, profile, source_segments, items, _supported)
+        repair_batches.extend(_supplementary_batches(segment, state, questions))
+    await runner.apply(repair_batches)
+    await check_coverage(repair_segments)
+    for segment in repair_segments:
+        # Other claims can depend on an earlier corrected representation.
+        # Recheck the whole affected step, removing superseded proofs even
+        # when a corrected decision is now unknown and needs no proof.
+        for key in list(segment['judgments']):
+            if key.startswith('verify_relational_'):
+                segment['judgments'].pop(key)
+    await confirm_accounting(repair_segments)
+
+    for segment in segments:
+        memory = assemble_relational_memory(segment, proposals_by_segment[segment['id']], segment['judgments'], _supported, require_confirmation=True)
+        segment['relational_memory'] = memory
+        if memory['uncertain'] or not memory['assessable']:
+            segment['flags'].append({'id': f'{segment["id"]}-relational-review', 'kind': 'relational_review',
+                'label': 'Connection demand needs review', 'detail': ' '.join(memory['notes']),
+                'suggestion': 'Check which relationships are already represented, independently needed, completed, or unresolved.',
+                'certainty': 'uncertain', 'evidence': [_evidence(segment)]})
+            if segment['status'] == 'clear':
+                segment['status'] = 'review'
+
+
 def _validate_payload(payload):
     if not isinstance(payload, dict):
         raise AnalysisError('invalid_input', 'The analysis request must be an object.')
@@ -344,100 +433,7 @@ async def _analyze(payload, api_key, started):
 
         await _confirm_connections(segments, concepts, payload, extracted['segments'], runner)
 
-        # Reconcile complete relationships with the proposed lexical groups.
-        # Evidence words are reusable; only independently needed, otherwise
-        # unrepresented relationships add a provisional unit. Unknown is never
-        # treated as a zero-cost relationship.
-        relational_batches, relational_proposals = [], {}
-        for segment in segments:
-            state, questions, items = build_relational_request(
-                payload['passage'], segment, concepts, payload, extracted['segments'])
-            relational_proposals[segment['id']] = items
-            # Coverage depends on the completed accounting, not merely the list
-            # of proposed relationships. Asking it simultaneously can add the
-            # same relation once as a predicate and again as "missing" coverage.
-            coverage_keys = {'relational_' + item['id'] for item in items if item['basis'] == ['coverage']}
-            questions = {key: question for key, question in questions.items() if key not in coverage_keys}
-            relational_batches.extend(_supplementary_batches(segment, state, questions))
-        await runner.apply(relational_batches)
-        coverage_batches = []
-        for segment in segments:
-            base_proposals = [item for item in relational_proposals[segment['id']] if item['basis'] != ['coverage']]
-            initial = assemble_relational_memory(segment, base_proposals, segment['judgments'], _supported)
-            accounting = {}
-            for decision in initial['decisions']:
-                reference = decision['represented_by_group_id'] or decision['represented_by_relation_id']
-                accounting[decision['proposal_id']] = decision['role'] + (':' + reference if reference else '')
-            state, questions, items = build_relational_request(
-                payload['passage'], segment, concepts, payload, extracted['segments'], coverage_accounting=accounting)
-            relational_proposals[segment['id']] = base_proposals + [item for item in items if item['basis'] == ['coverage']]
-            coverage_batches.extend(_supplementary_batches(segment, state, questions))
-        await runner.apply(coverage_batches)
-        relational_confirmation_batches = []
-        for segment in segments:
-            state, questions = build_relational_confirmation_request(
-                payload['passage'], segment, concepts, payload, extracted['segments'],
-                relational_proposals[segment['id']])
-            relational_confirmation_batches.extend(_supplementary_batches(segment, state, questions))
-        await runner.apply(relational_confirmation_batches)
-
-        # One bounded correction attempt can recover a disputed representation.
-        # Keep the first decisions for review; corrected choices still require
-        # the same source check. Neither a rejected claim nor a retry itself is
-        # evidence for a replacement count.
-        repair_segments, repair_batches = [], []
-        for segment in segments:
-            items = relational_proposals[segment['id']]
-            initial = assemble_relational_memory(segment, items, segment['judgments'], _supported, require_confirmation=True)
-            if initial['assessable']:
-                continue
-            repair_segments.append(segment)
-            segment['relational_review_history'] = [{
-                'reason': 'Unresolved relationship accounting prompted one source-based correction attempt.',
-                'proposals': copy.deepcopy(items),
-                'judgments': copy.deepcopy({key: answer for key, answer in segment['judgments'].items()
-                    if key.startswith(('relational_', 'verify_relational_'))}),
-            }]
-            state, questions = build_relational_repair_request(
-                payload['passage'], segment, concepts, payload, extracted['segments'], items, _supported)
-            repair_batches.extend(_supplementary_batches(segment, state, questions))
-        await runner.apply(repair_batches)
-        repair_coverage_batches = []
-        for segment in repair_segments:
-            base_proposals = [item for item in relational_proposals[segment['id']] if item['basis'] != ['coverage']]
-            provisional = assemble_relational_memory(segment, base_proposals, segment['judgments'], _supported)
-            accounting = {}
-            for decision in provisional['decisions']:
-                reference = decision['represented_by_group_id'] or decision['represented_by_relation_id']
-                accounting[decision['proposal_id']] = decision['role'] + (':' + reference if reference else '')
-            state, questions, items = build_relational_request(
-                payload['passage'], segment, concepts, payload, extracted['segments'], coverage_accounting=accounting)
-            relational_proposals[segment['id']] = base_proposals + [item for item in items if item['basis'] == ['coverage']]
-            repair_coverage_batches.extend(_supplementary_batches(segment, state, questions))
-        await runner.apply(repair_coverage_batches)
-        repair_confirmation_batches = []
-        for segment in repair_segments:
-            # Other claims can depend on an earlier corrected representation.
-            # Recheck the whole affected step, removing superseded proofs even
-            # when a corrected decision is now unknown and needs no proof.
-            for key in list(segment['judgments']):
-                if key.startswith('verify_relational_'):
-                    segment['judgments'].pop(key)
-            state, questions = build_relational_confirmation_request(
-                payload['passage'], segment, concepts, payload, extracted['segments'],
-                relational_proposals[segment['id']])
-            repair_confirmation_batches.extend(_supplementary_batches(segment, state, questions))
-        await runner.apply(repair_confirmation_batches)
-        for segment in segments:
-            memory = assemble_relational_memory(segment, relational_proposals[segment['id']], segment['judgments'], _supported, require_confirmation=True)
-            segment['relational_memory'] = memory
-            if memory['uncertain'] or not memory['assessable']:
-                segment['flags'].append({'id': f'{segment["id"]}-relational-review', 'kind': 'relational_review',
-                    'label': 'Connection demand needs review', 'detail': ' '.join(memory['notes']),
-                    'suggestion': 'Check which relationships are already represented, independently needed, completed, or unresolved.',
-                    'certainty': 'uncertain', 'evidence': [_evidence(segment)]})
-                if segment['status'] == 'clear':
-                    segment['status'] = 'review'
+        await _review_relationships(segments, concepts, payload, extracted['segments'], runner)
         request_count = client.request_count
         invalid_response_retries = getattr(client, 'invalid_response_retries', 0)
         samples_per_question = getattr(client, 'samples_per_question', 1)
