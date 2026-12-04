@@ -16,13 +16,21 @@ function meetsSupportGate(answer, ranked) {
     && ranked[0] - (ranked[1] ?? 0) >= SUPPORT_GATE.margin;
 }
 
+function rankedDistribution(probabilities) {
+  const values = Object.values(probabilities);
+  if (!values.length || !values.every(isProbability)) return null;
+  const wireRounded = values.every(value => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8);
+  const tolerance = wireRounded ? Math.min(.03, values.length * .005) + 1e-8 : 1e-4;
+  if (Math.abs(values.reduce((sum, value) => sum + value, 0) - 1) > tolerance) return null;
+  return values.sort((a, b) => b - a);
+}
+
 // Older primary judgments do not declare their complete set of choices.
 export function isSupportedChoice(answer) {
   if (answer?.type !== 'choice' || !isProbability(answer.confidence) || !isRecord(answer.probabilities)
     || !Object.hasOwn(answer.probabilities, answer.choice)) return false;
-  const values = Object.values(answer.probabilities);
-  if (!values.every(isProbability)) return false;
-  const ranked = values.sort((a, b) => b - a);
+  const ranked = rankedDistribution(answer.probabilities);
+  if (!ranked) return false;
   return answer.probabilities[answer.choice] === ranked[0] && meetsSupportGate(answer, ranked);
 }
 
@@ -33,12 +41,8 @@ export function validateChoiceSupport(answer, options, fail) {
     || !isRecord(answer.probabilities)) fail();
   const keys = Object.keys(answer.probabilities);
   if (keys.length !== options.size || keys.some(key => !options.has(key))) fail();
-  const values = Object.values(answer.probabilities);
-  if (!values.every(isProbability)) fail();
-  const wireRounded = values.every(value => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8);
-  const tolerance = wireRounded ? Math.min(.03, values.length * .005) + 1e-8 : 1e-4;
-  if (Math.abs(values.reduce((sum, value) => sum + value, 0) - 1) > tolerance) fail();
-  const ranked = values.sort((a, b) => b - a);
+  const ranked = rankedDistribution(answer.probabilities);
+  if (!ranked) fail();
   if (answer.probabilities[answer.choice] + 1e-7 < ranked[0]) fail();
   return meetsSupportGate(answer, ranked);
 }
