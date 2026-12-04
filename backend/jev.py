@@ -10,6 +10,7 @@ from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
 import httpx
+from .concurrency import gather_or_cancel
 from .errors import AnalysisError
 
 MODEL = 'jev-1.13.0'
@@ -238,16 +239,6 @@ def _aggregate_answers(answers: list[dict], question: dict) -> tuple[dict, float
     return {'type': 'choice', 'choice': choice, 'confidence': _confidence(probabilities), 'probabilities': probabilities}, agreement
 
 
-async def _gather_or_cancel(tasks):
-    try:
-        return await asyncio.gather(*tasks)
-    except BaseException:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        raise
-
-
 class JevClient:
     def __init__(self, api_key: str, *, transport=None, retry_delay: float = 0.75, samples: int | None = None):
         if not isinstance(api_key, str) or not api_key.strip():
@@ -281,8 +272,9 @@ class JevClient:
         check_request_size(state, questions)
         if self.samples_per_question == 1:
             return await self._evaluate_once(state, questions)
-        tasks = [asyncio.create_task(self._evaluate_once(state, questions)) for _ in range(self.samples_per_question)]
-        samples = await _gather_or_cancel(tasks)
+        samples = await gather_or_cancel(
+            self._evaluate_once(state, questions) for _ in range(self.samples_per_question)
+        )
         answers, unavailable = {}, {}
         for key, question in questions.items():
             valid = [sample['answers'][key] for sample in samples if key in sample['answers']]

@@ -5,6 +5,7 @@ import time
 import uuid
 import weakref
 
+from .concurrency import gather_or_cancel
 from .errors import AnalysisError
 from .extraction import extract_passage
 from .jev import JevClient, MODEL, INPUT_USD_PER_MILLION, validate_response, split_request
@@ -213,14 +214,7 @@ class _AnalysisBatches:
             return segment, _validate_evaluation(response, questions)
 
     async def evaluate(self, batches):
-        tasks = [asyncio.create_task(self._evaluate_one(*batch)) for batch in batches]
-        try:
-            responses = await asyncio.gather(*tasks)
-        except BaseException:
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-            raise
+        responses = await gather_or_cancel(self._evaluate_one(*batch) for batch in batches)
         for _, response in responses:
             for field, total in self.usage.items():
                 count = response['usage'][field]
