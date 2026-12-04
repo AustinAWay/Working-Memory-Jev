@@ -88,3 +88,21 @@ async def test_post_limiter_releases_permit_when_waiting_request_is_cancelled():
         release.set()
         await asyncio.gather(*holders)
         await client.evaluate({"batch": "after-cancel"}, QUESTIONS)
+
+
+def test_clients_release_a_closed_event_loop_after_contention():
+    import gc
+    import weakref
+
+    async def sample_in_loop():
+        async def handler(request):
+            await asyncio.sleep(0)
+            return httpx.Response(200, json=wire())
+
+        async with JevClient("unit-test-key", samples=5, transport=httpx.MockTransport(handler)) as client:
+            await client.evaluate({}, QUESTIONS)
+        return weakref.ref(asyncio.get_running_loop())
+
+    loop = asyncio.run(sample_in_loop())
+    gc.collect()
+    assert loop() is None

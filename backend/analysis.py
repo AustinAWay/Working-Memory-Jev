@@ -3,9 +3,8 @@ import asyncio
 import copy
 import time
 import uuid
-import weakref
 
-from .concurrency import gather_or_cancel
+from .concurrency import LoopConcurrencyLimit, gather_or_cancel
 from .errors import AnalysisError
 from .extraction import extract_passage
 from .jev import JevClient, MODEL, INPUT_USD_PER_MILLION, validate_response, split_request
@@ -21,7 +20,7 @@ from .relational_repair import build_relational_repair_request
 # Longer passages can queue many bounded requests behind the shared semaphore.
 ANALYSIS_TIMEOUT_SECONDS = 300
 MAX_CONCURRENT_REQUESTS = 4
-_REQUEST_LIMITS = weakref.WeakKeyDictionary()
+_BATCH_LIMIT = LoopConcurrencyLimit(MAX_CONCURRENT_REQUESTS)
 UNAVAILABLE_REASONS = frozenset({
     'answer_keys', 'answer_type', 'choice_invalid', 'probability_keys',
     'probability_value', 'probability_sum', 'choice_not_maximal', 'confidence_invalid',
@@ -43,14 +42,6 @@ def _validate_evaluation(response, questions):
     validated['unavailable'] = dict(unavailable)
     return validated
 
-
-def _request_limit():
-    # One semaphore for the service event loop, shared by all active analyses.
-    # Separate loops in tests must not inherit a semaphore bound to a closed loop.
-    loop = asyncio.get_running_loop()
-    if loop not in _REQUEST_LIMITS:
-        _REQUEST_LIMITS[loop] = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
-    return _REQUEST_LIMITS[loop]
 
 TEMPLATES = {
     'terminology': ('Unfamiliar terminology', 'A term or operation may be unfamiliar and lacks enough explanation in the available text.', 'Define the highlighted term in plain language, then connect it to a concrete example.'),
@@ -205,7 +196,7 @@ def _assemble_segment(segment, concepts, response):
 class _AnalysisBatches:
     def __init__(self, client):
         self.client = client
-        self.limit = _request_limit()
+        self.limit = _BATCH_LIMIT.semaphore()
         self.usage = {'input_tokens': 0, 'output_tokens': 0}
 
     async def _evaluate_one(self, segment, state, questions):

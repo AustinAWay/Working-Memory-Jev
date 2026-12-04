@@ -4,13 +4,12 @@ import json
 import logging
 import math
 import os
-import weakref
 from enum import Enum
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
 import httpx
-from .concurrency import gather_or_cancel
+from .concurrency import LoopConcurrencyLimit, gather_or_cancel
 from .errors import AnalysisError
 
 MODEL = 'jev-1.13.0'
@@ -27,15 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 MAX_CONCURRENT_POSTS = 4
-_POST_LIMITS = weakref.WeakKeyDictionary()
-
-
-def _post_limit():
-    """Share the provider-request cap across clients on this event loop."""
-    loop = asyncio.get_running_loop()
-    if loop not in _POST_LIMITS:
-        _POST_LIMITS[loop] = asyncio.Semaphore(MAX_CONCURRENT_POSTS)
-    return _POST_LIMITS[loop]
+_POST_LIMIT = LoopConcurrencyLimit(MAX_CONCURRENT_POSTS)
 
 
 class InvalidResponseReason(str, Enum):
@@ -295,7 +286,7 @@ class JevClient:
         answers = {}
         usage = {'input_tokens': 0, 'output_tokens': 0}
         for attempt in range(2):
-            async with _post_limit():
+            async with _POST_LIMIT.semaphore():
                 self.request_count += 1
                 try:
                     async with asyncio.timeout(CALL_TIMEOUT_SECONDS):
