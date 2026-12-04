@@ -310,7 +310,7 @@ class JevClient:
             try:
                 try:
                     result = response.json()
-                except (ValueError, UnicodeDecodeError):
+                except (ValueError, UnicodeDecodeError, RecursionError):
                     raise _invalid(InvalidResponseReason.INVALID_JSON) from None
                 validated = _validate_partial_response(result, pending)
             except AnalysisError as error:

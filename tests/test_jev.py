@@ -20,6 +20,32 @@ def wire(choice='none'):
     return {'model': MODEL, 'answers': {'q': {'type': 'choice', 'choice': choice, 'probabilities': {k: (1.0 if k == choice else 0.0) for k in QUESTIONS['q']['criteria']}, 'confidence': 1.0}}, 'usage': {'input_tokens': 100, 'output_tokens': 10}}
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize('recover', [True, False])
+async def test_nested_provider_json_obeys_invalid_response_retry_contract(recover):
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        if recover and calls == 2:
+            return httpx.Response(200, json=wire())
+        return httpx.Response(200, content=b'[' * 10000 + b'0' + b']' * 10000)
+
+    async with JevClient('unit-test-key', transport=httpx.MockTransport(handler)) as client:
+        if recover:
+            result = await client.evaluate({}, QUESTIONS)
+            assert result['answers']['q']['choice'] == 'none'
+            assert result['usage'] == {'input_tokens': None, 'output_tokens': None}
+        else:
+            with pytest.raises(AnalysisError) as exc:
+                await client.evaluate({}, QUESTIONS)
+            assert exc.value.code == 'upstream_invalid_response'
+            assert exc.value.diagnostic_reason == 'invalid_json'
+        assert client.request_count == 2
+        assert client.invalid_response_retries == 1
+
+
 @pytest.mark.parametrize('choice', ['none', 'unknown'])
 def test_escape_choices_are_not_reclassified(choice):
     assert validate_response(wire(choice), QUESTIONS)['answers']['q']['choice'] == choice
