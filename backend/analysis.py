@@ -201,6 +201,52 @@ def _assemble_segment(segment, concepts, response):
     }
 
 
+class _AnalysisBatches:
+    def __init__(self, client):
+        self.client = client
+        self.limit = _request_limit()
+        self.usage = {'input_tokens': 0, 'output_tokens': 0}
+
+    async def _evaluate_one(self, segment, state, questions):
+        async with self.limit:
+            response = await self.client.evaluate(state, questions)
+            return segment, _validate_evaluation(response, questions)
+
+    async def evaluate(self, batches):
+        tasks = [asyncio.create_task(self._evaluate_one(*batch)) for batch in batches]
+        try:
+            responses = await asyncio.gather(*tasks)
+        except BaseException:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise
+        for _, response in responses:
+            for field, total in self.usage.items():
+                count = response['usage'][field]
+                self.usage[field] = total + count if total is not None and count is not None else None
+        return responses
+
+    async def apply(self, batches):
+        for segment, response in await self.evaluate(batches):
+            segment['judgments'].update(_judgments_from_response(response))
+
+
+def _assemble_primary_segments(source_segments, concepts, expected_questions, responses):
+    merged = {segment['id']: {'model': MODEL, 'answers': {}, 'unavailable': {}}
+              for segment in source_segments}
+    for segment, response in responses:
+        target = merged[segment['id']]
+        target['answers'].update(response['answers'])
+        target['unavailable'].update(response['unavailable'])
+    # A clause may span several batches. Its combined response must cover every question.
+    return [
+        _assemble_segment(segment, concepts,
+                          _validate_evaluation(merged[segment['id']], expected_questions[segment['id']]))
+        for segment in source_segments
+    ]
+
+
 def _validate_payload(payload):
     if not isinstance(payload, dict):
         raise AnalysisError('invalid_input', 'The analysis request must be an object.')
@@ -263,34 +309,10 @@ async def _analyze(payload, api_key, started):
         batches.extend((segment, chunk_state, chunk_questions) for chunk_state, chunk_questions in split_request(state, questions))
         for note in batch_warnings:
             add_coverage_note(note)
-    semaphore = _request_limit()
     async with JevClient(api_key) as client:
-        async def evaluate_batch(batch):
-            segment, state, questions = batch
-            async with semaphore:
-                response = await client.evaluate(state, questions)
-                return segment, _validate_evaluation(response, questions)
-        async def evaluate_batches(items):
-            tasks = [asyncio.create_task(evaluate_batch(batch)) for batch in items]
-            try:
-                return await asyncio.gather(*tasks)
-            except BaseException:
-                for task in tasks:
-                    task.cancel()
-                await asyncio.gather(*tasks, return_exceptions=True)
-                raise
-
-        responses = await evaluate_batches(batches)
-        merged = {segment['id']: {'model': MODEL, 'answers': {}, 'unavailable': {}, 'usage': {'input_tokens': 0, 'output_tokens': 0}} for segment in extracted['segments']}
-        for segment, response in responses:
-            target = merged[segment['id']]
-            target['answers'].update(response['answers'])
-            target['unavailable'].update(response['unavailable'])
-            for key in ('input_tokens', 'output_tokens'):
-                count = response['usage'][key]
-                target['usage'][key] = target['usage'][key] + count if target['usage'][key] is not None and count is not None else None
-        # Every requested decision is either validated or explicitly unavailable.
-        segments = [_assemble_segment(segment, concepts, _validate_evaluation(merged[segment['id']], expected_questions[segment['id']])) for segment in extracted['segments']]
+        runner = _AnalysisBatches(client)
+        segments = _assemble_primary_segments(extracted['segments'], concepts, expected_questions,
+                                              await runner.evaluate(batches))
 
         # Group membership only nominates pairs. A second independent decision
         # establishes whether a direct source relation warrants a visible line.
@@ -301,24 +323,18 @@ async def _analyze(payload, api_key, started):
             if questions:
                 connection_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        connection_responses = await evaluate_batches(connection_batches)
-        for segment, response in connection_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(connection_batches)
         for segment in segments:
             segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported, require_confirmation=False)
-        responses.extend(connection_responses)
         confirmation_batches = []
         for segment in segments:
             state, questions = build_confirmation_request(payload['passage'], segment, concepts, payload, extracted['segments'])
             if questions:
                 confirmation_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        confirmation_responses = await evaluate_batches(confirmation_batches)
-        for segment, response in confirmation_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(confirmation_batches)
         for segment in segments:
             segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
-        responses.extend(confirmation_responses)
 
         # Reconcile complete relationships with the proposed lexical groups.
         # Evidence words are reusable; only independently needed, otherwise
@@ -337,9 +353,7 @@ async def _analyze(payload, api_key, started):
             if questions:
                 relational_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        relational_responses = await evaluate_batches(relational_batches)
-        for segment, response in relational_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(relational_batches)
         coverage_batches = []
         for segment in segments:
             base_proposals = [item for item in relational_proposals[segment['id']] if item['basis'] != ['coverage']]
@@ -354,9 +368,7 @@ async def _analyze(payload, api_key, started):
             if questions:
                 coverage_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        coverage_responses = await evaluate_batches(coverage_batches)
-        for segment, response in coverage_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(coverage_batches)
         relational_confirmation_batches = []
         for segment in segments:
             state, questions = build_relational_confirmation_request(
@@ -365,9 +377,7 @@ async def _analyze(payload, api_key, started):
             if questions:
                 relational_confirmation_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        relational_confirmation_responses = await evaluate_batches(relational_confirmation_batches)
-        for segment, response in relational_confirmation_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(relational_confirmation_batches)
 
         # One bounded correction attempt can recover a disputed representation.
         # Keep the first decisions for review; corrected choices still require
@@ -391,9 +401,7 @@ async def _analyze(payload, api_key, started):
             if questions:
                 repair_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        repair_responses = await evaluate_batches(repair_batches)
-        for segment, response in repair_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(repair_batches)
         repair_coverage_batches = []
         for segment in repair_segments:
             base_proposals = [item for item in relational_proposals[segment['id']] if item['basis'] != ['coverage']]
@@ -408,9 +416,7 @@ async def _analyze(payload, api_key, started):
             if questions:
                 repair_coverage_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        repair_coverage_responses = await evaluate_batches(repair_coverage_batches)
-        for segment, response in repair_coverage_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(repair_coverage_batches)
         repair_confirmation_batches = []
         for segment in repair_segments:
             # Other claims can depend on an earlier corrected representation.
@@ -425,9 +431,7 @@ async def _analyze(payload, api_key, started):
             if questions:
                 repair_confirmation_batches.extend((segment, chunk_state, chunk_questions)
                     for chunk_state, chunk_questions in split_request(state, questions))
-        repair_confirmation_responses = await evaluate_batches(repair_confirmation_batches)
-        for segment, response in repair_confirmation_responses:
-            segment['judgments'].update(_judgments_from_response(response))
+        await runner.apply(repair_confirmation_batches)
         for segment in segments:
             memory = assemble_relational_memory(segment, relational_proposals[segment['id']], segment['judgments'], _supported, require_confirmation=True)
             segment['relational_memory'] = memory
@@ -438,12 +442,6 @@ async def _analyze(payload, api_key, started):
                     'certainty': 'uncertain', 'evidence': [_evidence(segment)]})
                 if segment['status'] == 'clear':
                     segment['status'] = 'review'
-        responses.extend(relational_responses)
-        responses.extend(coverage_responses)
-        responses.extend(relational_confirmation_responses)
-        responses.extend(repair_responses)
-        responses.extend(repair_coverage_responses)
-        responses.extend(repair_confirmation_responses)
         request_count = client.request_count
         invalid_response_retries = getattr(client, 'invalid_response_retries', 0)
         samples_per_question = getattr(client, 'samples_per_question', 1)
@@ -452,10 +450,7 @@ async def _analyze(payload, api_key, started):
     unavailable_count = sum(answer.get('type') == 'unavailable' for segment in segments for answer in segment['judgments'].values())
     if unavailable_count:
         add_coverage_note(f'{unavailable_count} service decisions remained unavailable after retry. Valid results are retained; unavailable grouping or relational accounting decisions leave memory estimates unassessed, and unavailable connection decisions draw no line.')
-    usage = {}
-    for key in ('input_tokens', 'output_tokens'):
-        counts = [response['usage'][key] for _, response in responses]
-        usage[key] = sum(counts) if all(c is not None for c in counts) else None
+    usage = runner.usage
     if usage['input_tokens'] is None or usage['output_tokens'] is None:
         warnings.append('TypeSafe did not report complete token usage; unknown usage and cost are shown as unavailable, not zero.')
     if invalid_response_retries:
