@@ -63,12 +63,21 @@ export default function PassageHeatmap({ analysis, scenarios, capacity, onInspec
   }, [selection]);
   const stepIndex = selectedStep ? trace.steps.findIndex(step => step.id === selectedStep.id) : -1;
   const groupSources = selectedStep?.groups || [];
-  const selectedConnections = useMemo(() => selectedGroup ? selectedStep.connections.filter(connection => connection.groupIds.includes(selectedGroup.id)).flatMap(connection => {
-    const allSources = selectedStep.groups.flatMap(group => group.sources);
-    const from = allSources.find(source => source.id === connection.fromId);
-    const to = allSources.find(source => source.id === connection.toId);
-    return from && to ? [{ ...connection, from, to }] : [];
-  }) : [], [selectedStep, selectedGroup]);
+  const selectedConnections = useMemo(() => {
+    if (!selectedGroup) return [];
+    const sources = new Map();
+    for (const group of selectedStep.groups) {
+      for (const source of group.sources) {
+        if (!sources.has(source.id)) sources.set(source.id, source);
+      }
+    }
+    return selectedStep.connections.flatMap(connection => {
+      if (!connection.groupIds.includes(selectedGroup.id)) return [];
+      const from = sources.get(connection.fromId);
+      const to = sources.get(connection.toId);
+      return from && to ? [{ ...connection, from, to }] : [];
+    });
+  }, [selectedStep, selectedGroup]);
   // Every accepted line is visible by default; selecting a slot narrows the
   // drawing to that slot's lines.
   const allConnections = useMemo(() => passageConnections(trace), [trace]);
