@@ -18,3 +18,10 @@ def test_launcher_recognizes_only_a_passage_health_response(monkeypatch, body, e
 
     monkeypatch.setattr(run.urllib.request, 'urlopen', health_response)
     assert run.already_running() is expected
+
+
+@pytest.mark.parametrize('body', [b'not JSON', b'\xff', b'[' * 10000 + b'0' + b']' * 10000],
+                         ids=['invalid-json', 'invalid-encoding', 'excessive-nesting'])
+def test_unreadable_health_response_does_not_crash_launcher(monkeypatch, body):
+    monkeypatch.setattr(run.urllib.request, 'urlopen', lambda *args, **kwargs: io.BytesIO(body))
+    assert run.already_running() is False

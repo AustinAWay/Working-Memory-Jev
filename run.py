@@ -16,7 +16,7 @@ def already_running():
         with urllib.request.urlopen(URL + "/api/health", timeout=.5) as response:
             health = json.load(response)
             return isinstance(health, dict) and health.get("app") == "passage"
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return False
 
 
