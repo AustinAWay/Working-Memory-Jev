@@ -10,6 +10,7 @@ Passage is an experimental Jev-powered teaching review tool. Current guides desc
 | [Setup](setup.md) | Installation, server configuration, and first launch |
 | [Troubleshooting](troubleshooting.md) | Diagnosing setup, provider, analysis, and interface problems |
 | [Architecture](architecture.md) | Analysis phases, source identity, relationship accounting, scoring, confidence, and trust boundaries |
+| [Domain glossary](../GLOSSARY.md) | Shared meanings for occurrences, reading steps, groups, connections, accounting claims, and educator scenarios |
 | [Local API](api.md) | Health/analyze requests, response contracts, UTF-16 offsets, limits, cancellation, and errors |
 | [Development](development.md) | Source layout, local tests, builds, live evaluation, and safe changes |
 | [Research and practical use](research-and-use.md) | How to supply learner context and interpret estimates |
