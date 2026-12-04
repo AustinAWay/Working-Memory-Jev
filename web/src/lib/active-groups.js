@@ -14,7 +14,10 @@ export function isKnownEmptyActiveGrouping(segment) {
 
 /** Reject malformed proposals instead of silently replacing them with phrase counts. */
 export function validateActiveGroups(segment, concepts) {
-  if (!Object.hasOwn(segment, 'suggested_units') && !Object.hasOwn(segment, 'memory')) return null;
+  if (!Object.hasOwn(segment, 'suggested_units') && !Object.hasOwn(segment, 'memory')) {
+    if (Object.keys(segment.judgments || {}).some(key => key.startsWith('memory_'))) fail();
+    return null;
+  }
   const { memory, suggested_units: groups } = segment;
   if (!memory || memory.version !== ACTIVE_GROUPS_VERSION || typeof memory.uncertain !== 'boolean'
     || typeof memory.assessable !== 'boolean' || !Array.isArray(memory.notes) || memory.notes.some(note => typeof note !== 'string')
