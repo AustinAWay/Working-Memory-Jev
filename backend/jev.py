@@ -4,6 +4,7 @@ import json
 import logging
 import math
 import os
+import weakref
 from enum import Enum
 from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
@@ -22,6 +23,18 @@ SAMPLES_ENV = 'PASSAGE_JEV_SAMPLES'
 DEFAULT_SAMPLES, MIN_SAMPLES, MAX_SAMPLES = 2, 1, 5
 INPUT_USD_PER_MILLION = 0.042  # https://docs.typesafe.ai/models, checked 2026-09-17.
 logger = logging.getLogger(__name__)
+
+
+MAX_CONCURRENT_POSTS = 4
+_POST_LIMITS = weakref.WeakKeyDictionary()
+
+
+def _post_limit():
+    """Share the provider-request cap across clients on this event loop."""
+    loop = asyncio.get_running_loop()
+    if loop not in _POST_LIMITS:
+        _POST_LIMITS[loop] = asyncio.Semaphore(MAX_CONCURRENT_POSTS)
+    return _POST_LIMITS[loop]
 
 
 class InvalidResponseReason(str, Enum):
@@ -288,14 +301,15 @@ class JevClient:
         answers = {}
         usage = {'input_tokens': 0, 'output_tokens': 0}
         for attempt in range(2):
-            try:
+            async with _post_limit():
                 self.request_count += 1
-                async with asyncio.timeout(CALL_TIMEOUT_SECONDS):
-                    response = await self._client.post(ENDPOINT, json=body)
-            except (httpx.TimeoutException, TimeoutError):
-                raise AnalysisError('upstream_timeout', 'The analysis service timed out. No analysis was accepted. Try a shorter passage or retry.', 504) from None
-            except httpx.RequestError:
-                raise AnalysisError('upstream_connection', 'The analysis service could not be reached. Check your connection and retry.', 502) from None
+                try:
+                    async with asyncio.timeout(CALL_TIMEOUT_SECONDS):
+                        response = await self._client.post(ENDPOINT, json=body)
+                except (httpx.TimeoutException, TimeoutError):
+                    raise AnalysisError('upstream_timeout', 'The analysis service timed out. No analysis was accepted. Try a shorter passage or retry.', 504) from None
+                except httpx.RequestError:
+                    raise AnalysisError('upstream_connection', 'The analysis service could not be reached. Check your connection and retry.', 502) from None
             status = response.status_code
             if status in {429, 529}:
                 delay = _retry_seconds(response.headers.get('retry-after'), self.retry_delay)
