@@ -69,10 +69,13 @@ export function validateAnalysis(result, passage) {
   }
   const membership = new Map();
   let unavailableCount = 0;
+  let sentenceEnd = 0;
   for (const sentence of result.sentences) {
-    if (typeof sentence.text !== 'string' || !validSpan(sentence) || !Array.isArray(sentence.segment_ids) || !sentence.segment_ids.length) {
+    if (typeof sentence.text !== 'string' || !validSpan(sentence) || sentence.start < sentenceEnd
+      || !Array.isArray(sentence.segment_ids) || !sentence.segment_ids.length) {
       throw new Error('The sentences could not be verified against your original text. Please try again.');
     }
+    sentenceEnd = sentence.end;
     for (const id of sentence.segment_ids) {
       const segment = segments.get(id);
       if (!segment || membership.has(id) || segment.sentence_id !== sentence.id || segment.start < sentence.start || segment.end > sentence.end) {
@@ -81,8 +84,10 @@ export function validateAnalysis(result, passage) {
       membership.set(id, sentence.id);
     }
   }
+  let segmentEnd = 0;
   for (const segment of result.segments) {
-    if (typeof segment.text !== 'string' || !validSpan(segment) || !membership.has(segment.id) || !['clear', 'review', 'attention'].includes(segment.status)
+    if (typeof segment.text !== 'string' || !validSpan(segment) || segment.start < segmentEnd
+      || !membership.has(segment.id) || !['clear', 'review', 'attention'].includes(segment.status)
       || !Array.isArray(segment.flags) || !Array.isArray(segment.dependencies)
       || !Array.isArray(segment.concept_ids) || !Array.isArray(segment.suggested_unit_ids)
       || new Set(segment.concept_ids).size !== segment.concept_ids.length
@@ -94,6 +99,7 @@ export function validateAnalysis(result, passage) {
       })) {
       throw new Error('The analysis could not be linked to your original text. Please try again.');
     }
+    segmentEnd = segment.end;
     for (const answer of Object.values(segment.judgments || {})) {
       if (answer?.type !== 'unavailable') continue;
       // These are explicit missing decisions, never model choices or probabilities.

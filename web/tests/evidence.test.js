@@ -81,6 +81,31 @@ test('a legacy dependency can refer to the earlier occurrence of a repeated word
   assert.equal(validateAnalysis(result, result.passage), result);
 });
 
+test('ordered source partitions allow whitespace between sentences and reading steps', () => {
+  const result = repeatedSource();
+  assert.equal(result.passage.slice(result.segments[0].end, result.segments[1].start), ' ');
+  assert.equal(validateAnalysis(result, result.passage), result);
+});
+
+for (const [name, mutate] of [
+  ['reversed sentences', result => { result.sentences.reverse(); }],
+  ['reversed reading steps', result => { result.segments.reverse(); }],
+  ['overlapping sentences', result => {
+    Object.assign(result.sentences[1], { start: 0, text: result.passage });
+  }],
+  ['overlapping reading steps', result => {
+    const duplicate = { ...result.segments[0], id: 'overlap', concept_ids: [], suggested_unit_ids: [] };
+    result.segments.splice(1, 0, duplicate);
+    result.sentences[0].segment_ids.push(duplicate.id);
+  }],
+]) {
+  test(`source validation rejects ${name}`, () => {
+    const result = repeatedSource();
+    mutate(result);
+    assert.throws(() => validateAnalysis(result, result.passage), /sentences|original text/i);
+  });
+}
+
 for (const [name, mutate] of [
   ['occurrence offsets from another clause', r => Object.assign(r.concepts[0], {start: 13, end: 18})],
   ['an occurrence assigned to the wrong sentence', r => { r.concepts[0].sentence_id = 'last'; }],
