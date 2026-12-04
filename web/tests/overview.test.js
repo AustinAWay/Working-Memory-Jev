@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildOverview } from '../src/lib/overview.js';
+import { buildMemoryTrace } from '../src/lib/memory-trace.js';
 
 function fixture(counts, sentenceGroups = counts.map((_, i) => [i])) {
   const segments = counts.map((count, index) => ({
@@ -97,6 +98,21 @@ test('unavailable or invalid counts stay unknown rather than becoming zero and c
   assert.equal(result.status, 'review');
   assert.equal(result.peak, null);
   assert.equal(result.sentences[0].needsReview, true);
+});
+
+test('an empty legacy suggestion agrees across the overview, estimates, and reading map', () => {
+  const {analysis, scenarios} = fixture([0]);
+  analysis.passage = analysis.segments[0].text;
+  Object.assign(analysis.segments[0], {start: 0, end: analysis.passage.length, sentence_id: 'sentence-1'});
+  Object.assign(analysis.sentences[0], {start: 0, end: analysis.passage.length});
+  for (const [confirmed, expected] of [[false, null], [true, 0]]) {
+    scenarios.s0.confirmed = confirmed;
+    const overview = buildOverview(analysis, scenarios, 4);
+    assert.equal(overview.sentences[0].peak, expected);
+    assert.equal(overview.estimates.average.value, expected);
+    assert.equal(overview.estimates.peak.value, expected);
+    assert.equal(buildMemoryTrace(analysis, scenarios, 4).steps[0].count, expected);
+  }
 });
 
 test('an ungrouped clause cannot silently disappear from the whole-passage review', () => {

@@ -127,9 +127,7 @@ export function buildLoadEstimates(analysis, scenarios = {}, { coverageLimited =
       ...(dependencies || []).map(dependency => `dependency_${dependency?.concept_id}`)];
     if (required.some(key => !supported(judgments[key])) || Object.values(judgments).some(answer => !supported(answer))) evidenceReason();
     if (Array.isArray(scenario?.units)) inspectUnits(scenario.units, segment);
-    const unassessedEmpty = scenario?.confirmed !== true && scenario?.units?.length === 0
-      && current.length === 0 && suggested.length === 0;
-    const value=activeValid && !unassessedEmpty ? scenarioCount(scenario, segment) : null;
+    const value = activeValid ? scenarioCount(scenario, segment) : null;
     return { id: segment.id, value, provisional:value!==null && scenarioIsProvisional(scenario,segment) };
   });
 
