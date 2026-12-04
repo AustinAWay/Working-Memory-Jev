@@ -16,10 +16,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from .jev import MODEL
+
 APP_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = APP_ROOT.parents[1]
 DIST = APP_ROOT / "web" / "dist"
-MODEL = "jev-1.13.0"
 ANALYSIS_TIMEOUT = 305.0
 BODY_LIMIT = 40_000
 active_analyses = 0
