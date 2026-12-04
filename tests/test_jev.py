@@ -30,6 +30,7 @@ def test_escape_choices_are_not_reclassified(choice):
     lambda b: b['answers']['q'].update(choice='fabricated'),
     lambda b: b['answers']['q']['probabilities'].update(none=float('nan')),
     lambda b: b['answers']['q']['probabilities'].update(none=1.2),
+    lambda b: b['answers']['q']['probabilities'].update(none=10**400),
     lambda b: b['answers']['q']['probabilities'].update(present=0.8),
     lambda b: b['answers']['q']['probabilities'].pop('unknown'),
     lambda b: b['answers']['q'].update(confidence=float('inf')),
