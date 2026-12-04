@@ -212,7 +212,10 @@ class _AnalysisBatches:
                 self.usage[field] = total + count if total is not None and count is not None else None
         return responses
 
-    async def apply(self, batches):
+    async def apply(self, requests):
+        batches = [(segment, chunk_state, chunk_questions)
+                   for segment, state, questions in requests if questions
+                   for chunk_state, chunk_questions in split_request(state, questions)]
         for segment, response in await self.evaluate(batches):
             segment['judgments'].update(_judgments_from_response(response))
 
@@ -232,13 +235,6 @@ def _assemble_primary_segments(source_segments, concepts, expected_questions, re
     ]
 
 
-def _supplementary_batches(segment, state, questions):
-    # No call or size check is needed when there is nothing for the model to decide.
-    if questions:
-        for chunk_state, chunk_questions in split_request(state, questions):
-            yield segment, chunk_state, chunk_questions
-
-
 async def _confirm_connections(segments, concepts, profile, source_segments, runner):
     passage = profile['passage']
     # Group membership only nominates pairs. A second independent decision
@@ -247,14 +243,14 @@ async def _confirm_connections(segments, concepts, profile, source_segments, run
     for segment in segments:
         state, questions, pairs = build_connection_request(passage, segment, concepts, profile, source_segments)
         proposals[segment['id']] = pairs
-        connection_batches.extend(_supplementary_batches(segment, state, questions))
+        connection_batches.append((segment, state, questions))
     await runner.apply(connection_batches)
     for segment in segments:
         segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported, require_confirmation=False)
     confirmation_batches = []
     for segment in segments:
         state, questions = build_confirmation_request(passage, segment, concepts, profile, source_segments)
-        confirmation_batches.extend(_supplementary_batches(segment, state, questions))
+        confirmation_batches.append((segment, state, questions))
     await runner.apply(confirmation_batches)
     for segment in segments:
         segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
@@ -287,7 +283,7 @@ async def _review_relationships(segments, concepts, profile, source_segments, ru
         # same relation once as a predicate and again as "missing" coverage.
         coverage_keys = {'relational_' + item['id'] for item in items if item['basis'] == ['coverage']}
         questions = {key: question for key, question in questions.items() if key not in coverage_keys}
-        relational_batches.extend(_supplementary_batches(segment, state, questions))
+        relational_batches.append((segment, state, questions))
     await runner.apply(relational_batches)
 
     async def check_coverage(affected_segments):
@@ -302,7 +298,7 @@ async def _review_relationships(segments, concepts, profile, source_segments, ru
             state, questions, items = build_relational_request(
                 passage, segment, concepts, profile, source_segments, coverage_accounting=accounting)
             proposals_by_segment[segment['id']] = base_proposals + [item for item in items if item['basis'] == ['coverage']]
-            coverage_batches.extend(_supplementary_batches(segment, state, questions))
+            coverage_batches.append((segment, state, questions))
         await runner.apply(coverage_batches)
 
     async def confirm_accounting(affected_segments):
@@ -311,7 +307,7 @@ async def _review_relationships(segments, concepts, profile, source_segments, ru
             state, questions = build_relational_confirmation_request(
                 passage, segment, concepts, profile, source_segments,
                 proposals_by_segment[segment['id']])
-            batches.extend(_supplementary_batches(segment, state, questions))
+            batches.append((segment, state, questions))
         await runner.apply(batches)
 
     await check_coverage(segments)
@@ -337,7 +333,7 @@ async def _review_relationships(segments, concepts, profile, source_segments, ru
         }]
         state, questions = build_relational_repair_request(
             passage, segment, concepts, profile, source_segments, items, _supported)
-        repair_batches.extend(_supplementary_batches(segment, state, questions))
+        repair_batches.append((segment, state, questions))
     await runner.apply(repair_batches)
     await check_coverage(repair_segments)
     for segment in repair_segments:
