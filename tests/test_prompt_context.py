@@ -3,7 +3,8 @@ import copy
 import json
 
 from backend.extraction import extract_passage
-from backend.prompts import build_request, occurrence_context
+from backend.prompts import build_request
+from backend.source_context import occurrence_context
 
 PROFILE = {'goal': 'Explain which person holds which marble.', 'known_concepts': 'Names, bags, and colors are familiar.',
            'reading_grade': 6, 'presentation': 'spoken', 'capacity': 3}

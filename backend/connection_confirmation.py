@@ -6,9 +6,9 @@ are deliberately absent from the confirmation context.
 """
 import json
 
-from .source_context import ReadingSource, learner_profile
+from .source_context import ReadingSource, learner_profile, occurrence_context
 from .errors import AnalysisError
-from .prompts import COMMON, occurrence_context
+from .prompts import COMMON
 
 VERSION = 'connection-confirmation-v1'
 

@@ -7,8 +7,8 @@ only nominates a pair; none of these is evidence sufficient to draw a line.
 import json
 import re
 
-from .source_context import learner_profile
-from .prompts import COMMON, occurrence_context
+from .source_context import learner_profile, occurrence_context
+from .prompts import COMMON
 
 VERSION = 'semantic-connections-v1'
 # Arguments sharing one head are paired pairwise; a long list is a coordination

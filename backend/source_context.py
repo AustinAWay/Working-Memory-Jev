@@ -54,3 +54,30 @@ class ReadingSource:
             concept = self.occurrence(concept_id)
             words.append([concept['label'], concept['segment_id'], concept['start'], concept['end']])
         return words
+
+
+def occurrence_context(candidate, reading_end, source_segments=None):
+    """Exact occurrence metadata with parser references bounded by read position."""
+    context = {'id': candidate['id'], 'text': candidate['label'], 'kind': candidate['kind'],
+               'start': candidate['start'], 'end': candidate['end'], 'source_clause': candidate['segment_id']}
+    if candidate.get('sentence_id'):
+        context['sentence_id'] = candidate['sentence_id']
+    source = next((s for s in source_segments or [] if s['id'] == candidate['segment_id'] and s['end'] <= reading_end), None)
+    if source is not None and source['end'] < reading_end:
+        context['source_clause_text'] = source['text']
+    grammar = candidate.get('grammar_hint')
+    if grammar:
+        # The parser has seen the passage; do not send its future head/root or
+        # even dependency-role inference when that dependency reaches beyond
+        # the available reading prefix.
+        visible = {key: value for key, value in grammar.items() if key in {'root', 'head'}
+                   and isinstance(value, dict) and value.get('end', reading_end + 1) <= reading_end}
+        head_parent = grammar.get('head_parent')
+        if ('head' in visible and isinstance(head_parent, dict)
+                and head_parent.get('end', reading_end + 1) <= reading_end):
+            visible['head_parent'] = head_parent
+        if 'head' in visible and 'root' in visible:
+            visible.update({key: grammar[key] for key in ('role', 'pos') if key in grammar})
+        if visible:
+            context['grammar_hint'] = visible
+    return context
