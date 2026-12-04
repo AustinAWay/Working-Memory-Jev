@@ -30,16 +30,6 @@ export function evidenceParts(passage, segment, evidence = []) {
   return result;
 }
 
-export function reviewCount(analysis) {
-  return analysis.segments.filter(segment => segment.status !== 'clear').length;
-}
-
-export function reviewHeading(analysis) {
-  if (reviewCount(analysis) === 0) return 'A little room to think';
-  const supported = analysis.segments.some(segment => segment.flags.some(flag => flag.certainty === 'supported'));
-  return supported ? 'A few connections need more room' : 'Some points need your judgment.';
-}
-
 export function validateAnalysis(result, passage) {
   if (!result || result.passage !== passage || !Array.isArray(result.segments) || !result.segments.length
     || !Array.isArray(result.sentences) || !result.sentences.length

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { reviewCount } from './evidence.js';
 import { requestAnalysis } from './analysis-request.js';
 
 export function useAnalysis() {
@@ -7,9 +6,7 @@ export function useAnalysis() {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
   const [elapsed, setElapsed] = useState(0);
-  const [comparison, setComparison] = useState(null);
   const request = useRef({ generation: 0, controller: null });
-  const previous = useRef(null);
 
   const invalidate = useCallback(() => {
     request.current.controller?.abort();
@@ -17,7 +14,6 @@ export function useAnalysis() {
     setResult(null);
     setStatus('idle');
     setError('');
-    setComparison(null);
   }, []);
 
   const cancel = useCallback(() => {
@@ -44,13 +40,9 @@ export function useAnalysis() {
     setResult(null);
     setError('');
     setElapsed(0);
-    setComparison(null);
     try {
       const validated = await requestAnalysis(form, { signal: controller.signal });
       if (generation !== request.current.generation || controller.signal.aborted) return;
-      const summary = { count: reviewCount(validated), segments: validated.segments.length };
-      setComparison(previous.current);
-      previous.current = summary;
       setResult(validated);
       setStatus('success');
     } catch (failure) {
@@ -62,5 +54,5 @@ export function useAnalysis() {
     }
   }, []);
 
-  return { result, status, error, elapsed, comparison, analyze, invalidate, cancel };
+  return { result, status, error, elapsed, analyze, invalidate, cancel };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evidenceParts, reviewHeading, validateAnalysis } from '../src/lib/evidence.js';
+import { evidenceParts, validateAnalysis } from '../src/lib/evidence.js';
 import { buildExport, displayNumber, readableReport } from '../src/lib/export.js';
 import { createScenario, confirmScenario } from '../src/lib/scenarios.js';
 
@@ -143,14 +143,6 @@ test('missing usage stays unavailable rather than appearing as zero cost', () =>
   const report = readableReport(buildExport(partial, {}, 4, {}));
   assert.match(report, /input tokens: Unavailable/);
   assert.match(report, /Estimated API cost \(USD\): Unavailable/);
-});
-
-test('uncertain-only results ask for judgment without claiming a bottleneck', () => {
-  const uncertain = { ...analysis, segments: [{ ...segment, status: 'review', flags: [{ certainty: 'uncertain' }] }] };
-  assert.equal(reviewHeading(uncertain), 'Some points need your judgment.');
-  const supported = { ...analysis, segments: [{ ...segment, status: 'attention', flags: [{ certainty: 'supported' }] }] };
-  assert.equal(reviewHeading(supported), 'A few connections need more room');
-  assert.equal(reviewHeading(analysis), 'A little room to think');
 });
 
 const unavailable = () => ({ type: 'unavailable', choice: 'unknown', confidence: 0, probabilities: {}, reason: 'choice_not_maximal' });
