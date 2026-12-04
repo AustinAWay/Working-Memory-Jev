@@ -86,9 +86,7 @@ def _flag(segment, kind, item, supported, suffix='', detail=None):
     return {'id': f'{segment["id"]}-{kind}{suffix}', 'kind': {'terminology': 'vocabulary', 'condition': 'syntax'}.get(kind, kind), 'label': label if supported else f'{label} · needs review', 'detail': reason, 'suggestion': action, 'certainty': 'supported' if supported else 'uncertain', 'evidence': [_evidence(item)]}
 
 
-def _assemble_segment(segment, concepts, response):
-    current = [c for c in concepts if c['segment_id'] == segment['id']]
-    lookup = {c['id']: c for c in concepts}
+def _judgments_from_response(response):
     answers = dict(response['answers'])
     unavailable = response.get('unavailable', {})
     for key, reason in unavailable.items():
@@ -96,8 +94,15 @@ def _assemble_segment(segment, concepts, response):
         # probability distribution or a replacement selected from bad evidence.
         answers[key] = {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
                         'probabilities': {}, 'reason': reason}
+    return answers
+
+
+def _assemble_segment(segment, concepts, response):
+    current = [c for c in concepts if c['segment_id'] == segment['id']]
+    lookup = {c['id']: c for c in concepts}
+    answers = _judgments_from_response(response)
     flags, dependencies = [], []
-    if unavailable:
+    if response.get('unavailable'):
         flags.append({'id': f'{segment["id"]}-service-review', 'kind': 'service_review',
             'label': 'Analysis incomplete',
             'detail': 'Some service decisions remained unavailable after a retry. Valid decisions are retained; unavailable decisions are not evidence of low memory demand.',
@@ -298,9 +303,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         connection_responses = await evaluate_batches(connection_batches)
         for segment, response in connection_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         for segment in segments:
             segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported, require_confirmation=False)
         responses.extend(connection_responses)
@@ -312,9 +315,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         confirmation_responses = await evaluate_batches(confirmation_batches)
         for segment, response in confirmation_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         for segment in segments:
             segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
         responses.extend(confirmation_responses)
@@ -338,9 +339,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         relational_responses = await evaluate_batches(relational_batches)
         for segment, response in relational_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         coverage_batches = []
         for segment in segments:
             base_proposals = [item for item in relational_proposals[segment['id']] if item['basis'] != ['coverage']]
@@ -357,9 +356,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         coverage_responses = await evaluate_batches(coverage_batches)
         for segment, response in coverage_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         relational_confirmation_batches = []
         for segment in segments:
             state, questions = build_relational_confirmation_request(
@@ -370,9 +367,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         relational_confirmation_responses = await evaluate_batches(relational_confirmation_batches)
         for segment, response in relational_confirmation_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
 
         # One bounded correction attempt can recover a disputed representation.
         # Keep the first decisions for review; corrected choices still require
@@ -398,9 +393,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         repair_responses = await evaluate_batches(repair_batches)
         for segment, response in repair_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         repair_coverage_batches = []
         for segment in repair_segments:
             base_proposals = [item for item in relational_proposals[segment['id']] if item['basis'] != ['coverage']]
@@ -417,9 +410,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         repair_coverage_responses = await evaluate_batches(repair_coverage_batches)
         for segment, response in repair_coverage_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         repair_confirmation_batches = []
         for segment in repair_segments:
             # Other claims can depend on an earlier corrected representation.
@@ -436,9 +427,7 @@ async def _analyze(payload, api_key, started):
                     for chunk_state, chunk_questions in split_request(state, questions))
         repair_confirmation_responses = await evaluate_batches(repair_confirmation_batches)
         for segment, response in repair_confirmation_responses:
-            segment['judgments'].update(response['answers'])
-            segment['judgments'].update({key: {'type': 'unavailable', 'choice': 'unknown', 'confidence': 0,
-                'probabilities': {}, 'reason': reason} for key, reason in response['unavailable'].items()})
+            segment['judgments'].update(_judgments_from_response(response))
         for segment in segments:
             memory = assemble_relational_memory(segment, relational_proposals[segment['id']], segment['judgments'], _supported, require_confirmation=True)
             segment['relational_memory'] = memory
