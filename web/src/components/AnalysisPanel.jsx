@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertTriangle, ChevronDown } from 'lucide-react';
 import { buildOverview } from '../lib/overview.js';
 import { buildExport, displayNumber, downloadFile, readableReport } from '../lib/export.js';
@@ -45,12 +45,15 @@ export default function AnalysisPanel({ result, status, error, elapsed, scenario
   const [showAll, setShowAll] = useState(false);
   const [openSentences, setOpenSentences] = useState(new Set());
   const [showTools, setShowTools] = useState(false);
+  const overview = useMemo(
+    () => result ? buildOverview(result, scenarios, capacity) : null,
+    [result, scenarios, capacity],
+  );
   if (!result) {
     if (status === 'error') return <section className="analysis-state error-state" role="alert"><AlertTriangle size={18} /><p>{error}</p></section>;
     if (status === 'cancelled') return <p className="cancelled-note" role="status">Cancelled.</p>;
     return null;
   }
-  const overview = buildOverview(result, scenarios, capacity);
   const reviewSentences = overview.sentences.filter(sentence => sentence.needsReview);
   const shown = showAll || reviewSentences.length === 0 ? overview.sentences : overview.sentences.filter(sentence => sentence.needsReview || openSentences.has(sentence.id));
   const countToShow = shown.length;
