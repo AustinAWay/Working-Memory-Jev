@@ -1,7 +1,10 @@
 """A memory grouping never proves a semantic relation between its members."""
 import json
 
+import pytest
+
 from backend.analysis import _supported
+from backend.errors import AnalysisError
 from backend.extraction import extract_passage
 from backend.semantic_connections import build_connection_request, assemble_connections, RELATIONS
 
@@ -23,6 +26,22 @@ def fixture(text):
 def answer(choice, confidence=1):
     return {'type': 'choice', 'choice': choice, 'confidence': confidence,
             'probabilities': {key: float(key == choice) for key in [*RELATIONS, 'none', 'unknown']}}
+
+
+@pytest.mark.parametrize('mutation', ['invented-quote', 'wrong-clause', 'changed-current-clause'])
+def test_classification_rejects_unverified_source_context(mutation):
+    data, segment, profile = fixture('The pump moves water. The pump lifts water.')
+    waters = [concept for concept in data['concepts'] if concept['label'] == 'water']
+    if mutation == 'invented-quote':
+        waters[-1]['label'] = 'invented water'
+    elif mutation == 'wrong-clause':
+        waters[-1].update(start=waters[0]['start'], end=waters[0]['end'])
+    else:
+        segment['text'] = 'A different source clause.'
+    with pytest.raises(AnalysisError) as exc:
+        build_connection_request(data['passage'], segment, data['concepts'], profile, data['segments'])
+    assert exc.value.code == 'upstream_invalid_response'
+    assert exc.value.status == 502
 
 
 def test_grouping_is_only_a_proposal_and_never_an_edge():

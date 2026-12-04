@@ -6,7 +6,7 @@ are deliberately absent from the confirmation context.
 """
 import json
 
-from .source_context import ReadingSource, learner_profile, occurrence_context
+from .source_context import ReadingSource, learner_profile
 from .errors import AnalysisError
 from .prompts import COMMON
 
@@ -108,8 +108,7 @@ def build_confirmation_request(passage, segment, concepts, profile, source_segme
             raise _invalid_pair()
         pair = {}
         for endpoint in ('from', 'to'):
-            candidate = source.occurrence(edge.get(endpoint + '_concept_id'))
-            pair[endpoint] = occurrence_context(candidate, segment['end'], source.clauses.values())
+            pair[endpoint] = source.occurrence_context(edge.get(endpoint + '_concept_id'))
         if pair['from']['id'] == pair['to']['id']:
             raise _invalid_pair()
         questions[question_key] = {

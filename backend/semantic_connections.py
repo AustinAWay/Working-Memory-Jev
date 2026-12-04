@@ -7,7 +7,8 @@ only nominates a pair; none of these is evidence sufficient to draw a line.
 import json
 import re
 
-from .source_context import learner_profile, occurrence_context
+from .source_context import ReadingSource, learner_profile
+from .errors import AnalysisError
 from .prompts import COMMON
 
 VERSION = 'semantic-connections-v1'
@@ -184,20 +185,22 @@ def propose_connections(segment, concepts):
             for (a, b), bases in sorted(pairs.items(), key=lambda item: (by_id[item[0][0]]['start'], by_id[item[0][1]]['start']))]
 
 
+def _invalid_source():
+    return AnalysisError('upstream_invalid_response', 'The proposed connection source could not be verified. Please try again.', 502)
+
+
 def build_connection_request(passage, segment, concepts, profile, source_segments):
+    source = ReadingSource(passage, segment, concepts, source_segments, _invalid_source)
     proposals = propose_connections(segment, concepts)
-    prefix = passage.encode('utf-16-le')[:segment['end'] * 2].decode('utf-16-le')
-    available = [s for s in source_segments if s['end'] <= segment['end']]
-    by_id = {c['id']: c for c in concepts}
     state = {
         'task': VERSION,
-        'passage_prefix': prefix, 'current_clause': segment['text'],
+        'passage_prefix': source.prefix, 'current_clause': segment['text'],
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
         'learner_profile': learner_profile(profile),
     }
     questions = {}
     for proposal in proposals:
-        pair = {name: occurrence_context(by_id[proposal[name + '_concept_id']], segment['end'], available)
+        pair = {name: source.occurrence_context(proposal[name + '_concept_id'])
                 for name in ('from', 'to')}
         questions[proposal['id']] = {
             'type': 'choice', 'instructions': COMMON + INSTRUCTIONS + ' EXACT PAIR: ' + json.dumps(pair, ensure_ascii=False),

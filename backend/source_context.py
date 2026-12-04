@@ -55,6 +55,10 @@ class ReadingSource:
             words.append([concept['label'], concept['segment_id'], concept['start'], concept['end']])
         return words
 
+    def occurrence_context(self, concept_id):
+        concept = self.occurrence(concept_id)
+        return occurrence_context(concept, self._end, [self.clauses[concept['segment_id']]])
+
 
 def occurrence_context(candidate, reading_end, source_segments=None):
     """Exact occurrence metadata with parser references bounded by read position."""
