@@ -35,6 +35,20 @@ const analysis = {
   usage: { input_tokens: 1, output_tokens: 1, request_count: 1, estimated_cost_usd: 0, seconds: 0.1 },
 };
 
+for (const [name, mutate] of [
+  ['profile array', result => { result.profile = []; }],
+  ['usage array', result => { result.usage = []; }],
+  ['metadata array', result => { result.meta = []; }],
+  ['profile string', result => { result.profile = 'learner'; }],
+  ['object warning', result => { result.warnings = [{ message: 'Review' }]; }],
+]) {
+  test(`response validation rejects a malformed ${name}`, () => {
+    const result = structuredClone(analysis);
+    mutate(result);
+    assert.throws(() => validateAnalysis(result, passage), /incomplete/);
+  });
+}
+
 test('response validation rejects stale text and source mismatch', () => {
   assert.equal(validateAnalysis(analysis, passage), analysis);
   assert.throws(() => validateAnalysis(analysis, 'Another passage.'), /incomplete/);

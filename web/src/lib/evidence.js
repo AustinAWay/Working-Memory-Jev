@@ -1,4 +1,4 @@
-import { isUnavailableDecision } from './decisions.js';
+import { isRecord, isUnavailableDecision } from './decisions.js';
 import { validateActiveGroups } from './active-groups.js';
 import { validateSemanticConnections } from './semantic-connections.js';
 import { validateRelationalMemory } from './relational-memory.js';
@@ -43,7 +43,8 @@ export function reviewHeading(analysis) {
 export function validateAnalysis(result, passage) {
   if (!result || result.passage !== passage || !Array.isArray(result.segments) || !result.segments.length
     || !Array.isArray(result.sentences) || !result.sentences.length
-    || !Array.isArray(result.concepts) || !Array.isArray(result.warnings) || !result.meta || !result.profile || !result.usage) {
+    || !Array.isArray(result.concepts) || !Array.isArray(result.warnings) || result.warnings.some(warning => typeof warning !== 'string')
+    || !isRecord(result.meta) || !isRecord(result.profile) || !isRecord(result.usage)) {
     throw new Error('The analysis was incomplete. Please try again.');
   }
   const validSpan = span => Number.isInteger(span?.start) && Number.isInteger(span.end)
