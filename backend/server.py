@@ -121,7 +121,7 @@ async def analyze_request(request: Request):
         body.extend(chunk)
     try:
         payload = AnalysisInput.model_validate(json.loads(body))
-    except (ValueError, ValidationError, UnicodeDecodeError):
+    except (ValueError, ValidationError, UnicodeDecodeError, RecursionError):
         return error_response("invalid_input", "Check your inputs: enter 1–6,000 characters, choose 1–5 slots and reading grade 1–12, and keep learner notes under 1,500 characters.", 422)
     key = get_api_key()
     if not key:

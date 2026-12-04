@@ -62,6 +62,17 @@ def test_body_size_is_bounded(client):
     assert response.status_code == 413
 
 
+def test_excessively_nested_json_is_rejected_before_analysis(server, client, monkeypatch):
+    async def should_not_run(*args):
+        pytest.fail("malformed JSON reached paid API work")
+
+    monkeypatch.setattr(server, "run_analysis", should_not_run)
+    response = client.post("/api/analyze", content=b"[" * 10000 + b"0" + b"]" * 10000,
+                           headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_input"
+
+
 def test_valid_result_passes_through(server, client, monkeypatch):
     async def analyze(data, key):
         assert key == "private-test-key"
