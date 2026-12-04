@@ -1,45 +1,17 @@
+import { isRecord as record, isSupportedChoice, validateChoiceSupport } from './decisions.js';
 import { RELATION_LABELS, validateSemanticConnections } from './semantic-connections.js';
 
 export const RELATIONAL_MEMORY_VERSION = 'relational-memory-v1';
-/** Mirrors the backend support gate: a decision, and any extra unit it proposes, counts only past all three. */
-export const SUPPORT_GATE = Object.freeze({confidence:.55,top:.6,margin:.15});
+export { SUPPORT_GATE } from './decisions.js';
 const bases = new Set(['predicate','coverage',...Object.keys(RELATION_LABELS)]);
 const verificationOptions = new Set(['confirmed','contradicted','unknown']);
-const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const strings = value => Array.isArray(value) && value.every(item=>typeof item==='string'&&item.length>0) && new Set(value).size===value.length;
 const equalSet = (a,b) => strings(a) && strings(b) && a.length===b.length && a.every(item=>b.includes(item));
-const probability = value => typeof value==='number' && Number.isFinite(value) && value>=0 && value<=1;
-const reasons = new Set(['answer_keys','answer_type','choice_invalid','probability_keys','probability_value','probability_sum','choice_not_maximal','confidence_invalid']);
 const fail = () => { throw new Error('The connection load could not be verified against its source evidence. Please try again.'); };
-
-function auditAnswer(answer, options) {
-  if (!record(answer)) fail();
-  if (answer.type==='unavailable') {
-    if (Object.keys(answer).length!==5 || answer.choice!=='unknown' || answer.confidence!==0
-      || !record(answer.probabilities) || Object.keys(answer.probabilities).length || !reasons.has(answer.reason)) fail();
-    return {choice:'unknown',confidence:0,supported:false};
-  }
-  if (answer.type!=='choice' || !options.has(answer.choice) || !probability(answer.confidence)
-    || !record(answer.probabilities) || !equalSet(Object.keys(answer.probabilities),[...options])) fail();
-  const values=Object.values(answer.probabilities);
-  if (!values.every(probability)) fail();
-  const rounded=values.every(value=>Math.abs(value*100-Math.round(value*100))<1e-8);
-  if (Math.abs(values.reduce((sum,value)=>sum+value,0)-1)>(rounded?Math.min(.03,values.length*.005)+1e-8:1e-4)) fail();
-  values.sort((a,b)=>b-a);
-  if (answer.probabilities[answer.choice]+1e-7<values[0]) fail();
-  return {choice:answer.choice,confidence:answer.confidence,supported:passesGate(answer)};
-}
-
-function passesGate(answer) {
-  if (answer?.type!=='choice') return false;
-  const values=Object.values(answer.probabilities).toSorted((a,b)=>b-a);
-  return answer.confidence>=SUPPORT_GATE.confidence && answer.probabilities[answer.choice]>=SUPPORT_GATE.top
-    && values[0]-(values[1] ?? 0)>=SUPPORT_GATE.margin;
-}
 
 /** A listed unit counts only when the separate decision that proposed it passes the gate; older responses without an `accepted` flag are judged the same way. */
 export function acceptedRelationalUnits(segment, data) {
-  return (data?.units || []).filter(unit=>passesGate(segment.judgments?.[`relational_${unit.id.slice('relunit_'.length)}`]));
+  return (data?.units || []).filter(unit=>isSupportedChoice(segment.judgments?.[`relational_${unit.id.slice('relunit_'.length)}`]));
 }
 
 /** Relation evidence can be reused; it never transfers lexical ownership. */
@@ -90,7 +62,8 @@ export function validateRelationalMemory(segment, concepts) {
       if (!data.notes.length) fail();
     }
     const judgmentKey=`relational_${proposal.id}`;
-    const answer=auditAnswer(segment.judgments?.[judgmentKey],options);
+    const answer = segment.judgments?.[judgmentKey];
+    const answerSupported = validateChoiceSupport(answer, options, fail);
     const decision=data.decisions[index];
     if (!record(decision) || decision.proposal_id!==proposal.id || decisions.has(decision.proposal_id)
       || decision.judgment_key!==judgmentKey || decision.confidence!==answer.confidence
@@ -101,11 +74,11 @@ export function validateRelationalMemory(segment, concepts) {
       if (decision.verification_key!==verificationKey) fail();
       if (verificationKey) {
         verificationKeys.add(verificationKey);
-        const verification=auditAnswer(segment.judgments?.[verificationKey],verificationOptions);
-        if (!verification.supported || verification.choice!=='confirmed') selectedChoice='unknown';
+        const verification = segment.judgments?.[verificationKey];
+        if (!validateChoiceSupport(verification, verificationOptions, fail) || verification.choice!=='confirmed') selectedChoice='unknown';
       }
     } else if (Object.hasOwn(decision,'verification_key') && decision.verification_key!==null) fail();
-    let role=selectedChoice, groupId=null, relationId=null, resolution=null, supported=answer.supported;
+    let role=selectedChoice, groupId=null, relationId=null, resolution=null, supported=answerSupported;
     if (selectedChoice==='separate') resolution={kind:'relation',id:proposal.id};
     else if (selectedChoice.startsWith('with_group_')) {
       groupId=selectedChoice.slice('with_group_'.length); role='represented'; resolution={kind:'group',id:groupId};
@@ -123,7 +96,7 @@ export function validateRelationalMemory(segment, concepts) {
     proposals.set(proposal.id,proposal); decisions.set(proposal.id,decision); resolutions.set(proposal.id,resolution);
     if (resolution?.kind==='relation') {
       // Only the root separate decision decides acceptance; aliases add evidence, not support.
-      if (!expectedUnits.has(resolution.id)) expectedUnits.set(resolution.id,{proposalIds:[],evidenceIds:new Set(),connectionKeys:new Set(),accepted:answer.supported});
+      if (!expectedUnits.has(resolution.id)) expectedUnits.set(resolution.id,{proposalIds:[],evidenceIds:new Set(),connectionKeys:new Set(),accepted:answerSupported});
       const unit=expectedUnits.get(resolution.id);
       unit.proposalIds.push(proposal.id);
       proposal.evidence_concept_ids.forEach(id=>unit.evidenceIds.add(id));

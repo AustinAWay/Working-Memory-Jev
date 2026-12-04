@@ -1,9 +1,8 @@
+import { isUnavailableDecision } from './decisions.js';
 import { validateActiveGroups } from './active-groups.js';
 import { validateSemanticConnections } from './semantic-connections.js';
 import { validateRelationalMemory } from './relational-memory.js';
 
-const UNAVAILABLE_REASONS = new Set(['answer_keys', 'answer_type', 'choice_invalid', 'probability_keys',
-  'probability_value', 'probability_sum', 'choice_not_maximal', 'confidence_invalid']);
 const unavailableError = () => new Error('An unavailable analysis decision could not be verified. Please try again.');
 
 /** Offsets are UTF-16 code units, so native slice preserves the original source. */
@@ -97,9 +96,7 @@ export function validateAnalysis(result, passage) {
     for (const answer of Object.values(segment.judgments || {})) {
       if (answer?.type !== 'unavailable') continue;
       // These are explicit missing decisions, never model choices or probabilities.
-      if (Object.keys(answer).length !== 5 || answer.choice !== 'unknown' || answer.confidence !== 0
-        || !answer.probabilities || typeof answer.probabilities !== 'object' || Array.isArray(answer.probabilities)
-        || Object.keys(answer.probabilities).length || !UNAVAILABLE_REASONS.has(answer.reason)) throw unavailableError();
+      if (!isUnavailableDecision(answer)) throw unavailableError();
       unavailableCount += 1;
     }
     validateActiveGroups(segment, result.concepts);

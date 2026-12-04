@@ -1,3 +1,5 @@
+import { isRecord as record, validateChoiceSupport } from './decisions.js';
+
 export const SEMANTIC_CONNECTIONS_VERSION = 'semantic-connections-v1';
 export const RELATION_LABELS = Object.freeze({same_referent:'Same referent', predicate_argument:'Participant',
   property:'Property', condition:'Condition', comparison:'Comparison', cause:'Cause'});
@@ -5,31 +7,7 @@ const relations = new Set(Object.keys(RELATION_LABELS));
 const options = new Set([...relations, 'none', 'unknown']);
 const verificationOptions = new Set(['confirmed', 'contradicted', 'unknown']);
 const bases = new Set(['grouping', 'syntax', 'reference']);
-const unavailableReasons = new Set(['answer_keys', 'answer_type', 'choice_invalid', 'probability_keys',
-  'probability_value', 'probability_sum', 'choice_not_maximal', 'confidence_invalid']);
-const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const probability = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 const fail = () => { throw new Error('The semantic connections could not be verified against their evidence. Please try again.'); };
-
-function supportedAnswer(answer, acceptedOptions = options) {
-  if (!record(answer)) fail();
-  if (answer.type === 'unavailable') {
-    if (Object.keys(answer).length !== 5 || answer.choice !== 'unknown' || answer.confidence !== 0
-      || !record(answer.probabilities) || Object.keys(answer.probabilities).length || !unavailableReasons.has(answer.reason)) fail();
-    return false;
-  }
-  if (answer.type !== 'choice' || !acceptedOptions.has(answer.choice) || !probability(answer.confidence)
-    || !record(answer.probabilities) || Object.keys(answer.probabilities).length !== acceptedOptions.size
-    || Object.keys(answer.probabilities).some(key => !acceptedOptions.has(key))) fail();
-  const values = Object.values(answer.probabilities);
-  if (values.some(value => !probability(value))) fail();
-  const roundedWire = values.every(value => Math.abs(value*100-Math.round(value*100)) < 1e-8);
-  const tolerance = roundedWire ? Math.min(.03,values.length*.005)+1e-8 : 1e-4;
-  if (Math.abs(values.reduce((sum,value)=>sum+value,0)-1) > tolerance) fail();
-  values.sort((a,b)=>b-a);
-  if (answer.probabilities[answer.choice]+1e-7 < values[0]) fail();
-  return answer.confidence >= .55 && answer.probabilities[answer.choice] >= .6 && values[0]-values[1] >= .15;
-}
 
 /** Group membership never constitutes evidence of a semantic relationship. */
 export function validateSemanticConnections(segment, concepts) {
@@ -67,13 +45,13 @@ export function validateSemanticConnections(segment, concepts) {
       || proposal.basis.some(basis=>!bases.has(basis))) fail();
     proposals.set(proposal.id,proposal);
     const answer = segment.judgments?.[proposal.id];
-    const supported = supportedAnswer(answer);
+    const supported = validateChoiceSupport(answer, options, fail);
     if (!supported || answer.choice === 'unknown') unresolved++;
     if (supported && relations.has(answer.choice)) {
       const verificationKey = `verify_${proposal.id}`;
       verificationKeys.add(verificationKey);
       const verification = segment.judgments?.[verificationKey];
-      const verified = supportedAnswer(verification, verificationOptions);
+      const verified = validateChoiceSupport(verification, verificationOptions, fail);
       if (!verified || verification.choice === 'unknown') unresolved++;
       else if (verification.choice === 'confirmed') expected.set(proposal.id,{proposal,relation:answer.choice,verificationKey});
     }

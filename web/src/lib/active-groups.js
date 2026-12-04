@@ -1,3 +1,5 @@
+import { isSupportedChoice } from './decisions.js';
+
 export const ACTIVE_GROUPS_VERSION = 'active-groups-v1';
 const roles = new Set(['separate', 'grouped', 'background', 'unknown']);
 const fail = () => { throw new Error('The active memory groups could not be verified against their source. Please try again.'); };
@@ -6,12 +8,7 @@ export function isKnownEmptyActiveGrouping(segment) {
   return segment?.memory?.assessable === true && Array.isArray(segment.suggested_units) && !segment.suggested_units.length
     && Array.isArray(segment.concept_ids) && segment.concept_ids.length > 0 && segment.concept_ids.every(id => {
       const answer = segment.judgments?.[`familiarity_${id}`];
-      if (answer?.type !== 'choice' || answer.choice !== 'none' || typeof answer.confidence !== 'number' || !Number.isFinite(answer.confidence)
-        || answer.confidence < 0.55 || answer.confidence > 1 || !answer.probabilities) return false;
-      const values = Object.values(answer.probabilities);
-      if (!values.length || values.some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1)) return false;
-      values.sort((a, b) => b - a);
-      return answer.probabilities.none === values[0] && values[0] >= 0.6 && values[0] - (values[1] ?? 0) >= 0.15;
+      return answer?.choice === 'none' && isSupportedChoice(answer);
     });
 }
 

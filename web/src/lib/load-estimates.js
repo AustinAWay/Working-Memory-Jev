@@ -1,3 +1,4 @@
+import { isRecord, isSupportedChoice, SUPPORT_GATE } from './decisions.js';
 import { createScenario, scenarioCount, scenarioIsProvisional } from './scenarios.js';
 import { ACTIVE_GROUPS_VERSION, validateActiveGroups } from './active-groups.js';
 import { validateRelationalMemory } from './relational-memory.js';
@@ -22,21 +23,7 @@ const RELATIONAL_METHOD = {
   peak: 'Largest current grouping count, including accepted extra connection units. A represented connection adds no duplicate unit; multiple verified lines may support one connection unit. With unresolved connection coverage this is a provisional peak. A partial peak covers only steps with available primary groupings. These are estimates, not measured memory demand.',
   confidence: 'Unvalidated heuristic conditional on primary grouping and relational accounting. Unresolved optional accounting preserves a provisional Jev estimate with Low confidence. Unavailable primary grouping is not counted as zero. Educator review cannot erase unresolved model evidence or turn the estimate into a measured probability.',
 };
-const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isProbability = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 const specified = value => typeof value === 'string' && !UNKNOWN_PROFILE.has(value.trim().toLowerCase());
-
-// The backend validates the wire schema. These checks also protect older exports
-// or partial client state; they do not turn model probabilities into score odds.
-function supported(answer) {
-  if (!isRecord(answer) || answer.type !== 'choice' || !isProbability(answer.confidence)
-    || answer.confidence < 0.55 || answer.choice === 'unknown' || !isRecord(answer.probabilities)) return false;
-  const values = Object.values(answer.probabilities);
-  if (!values.length || !values.every(isProbability) || !Object.hasOwn(answer.probabilities, answer.choice)) return false;
-  values.sort((a, b) => b - a);
-  return answer.probabilities[answer.choice] === values[0] && values[0] >= 0.6
-    && values[0] - (values[1] ?? 0) >= 0.15;
-}
 
 export function buildLoadEstimates(analysis, scenarios = {}, { coverageLimited = false, incomplete = false } = {}) {
   const reasons = new Set();
@@ -97,7 +84,7 @@ export function buildLoadEstimates(analysis, scenarios = {}, { coverageLimited =
       try { scenario = createScenario(segment, concepts); } catch { sourceReason(); }
     }
     if (activeMode && !hasActiveGroups) reasons.add('Some clauses still use legacy source-phrase proposals.');
-    if (hasActiveGroups && (segment.memory?.uncertain || segment.memory?.decisions?.some(decision => decision.role === 'unknown' || decision.certainty === 'uncertain' || decision.confidence < 0.55))) {
+    if (hasActiveGroups && (segment.memory?.uncertain || segment.memory?.decisions?.some(decision => decision.role === 'unknown' || decision.certainty === 'uncertain' || decision.confidence < SUPPORT_GATE.confidence))) {
       reasons.add('Some active-group decisions are uncertain.');
     }
     if (hasActiveGroups && segment.memory?.assessable !== true) reasons.add('Some active groupings could not be assessed automatically.');
@@ -125,7 +112,8 @@ export function buildLoadEstimates(analysis, scenarios = {}, { coverageLimited =
     const judgments = isRecord(segment.judgments) ? segment.judgments : {};
     const required = [...FEATURES, ...current.map(id => `familiarity_${id}`),
       ...(dependencies || []).map(dependency => `dependency_${dependency?.concept_id}`)];
-    if (required.some(key => !supported(judgments[key])) || Object.values(judgments).some(answer => !supported(answer))) evidenceReason();
+    if (required.some(key => !Object.hasOwn(judgments, key))
+      || Object.values(judgments).some(answer => !isSupportedChoice(answer) || answer.choice === 'unknown')) evidenceReason();
     if (Array.isArray(scenario?.units)) inspectUnits(scenario.units, segment);
     const value = activeValid ? scenarioCount(scenario, segment) : null;
     return { id: segment.id, value, provisional:value!==null && scenarioIsProvisional(scenario,segment) };

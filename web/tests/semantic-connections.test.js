@@ -167,6 +167,15 @@ test('unavailable or weak-probability verification leaves the proposed relation 
   }
 });
 
+test('confirmation accepts two-decimal wire rounding and checks high-precision distributions more strictly', () => {
+  const {analysis, segment} = fixture();
+  const decision = segment.judgments.verify_connection_b_a;
+  decision.probabilities = {confirmed: .89, contradicted: .06, unknown: .06};
+  assert.equal(validateAnalysis(analysis, analysis.passage), analysis);
+  decision.probabilities = {confirmed: .891, contradicted: .06, unknown: .06};
+  assert.throws(() => validateAnalysis(analysis, analysis.passage), /semantic connections/);
+});
+
 test('verification cannot be attached to a rejected or unresolved initial relation',()=>{
   for (const [choice,confidence] of [['none',.85],['unknown',.85],['predicate_argument',.2]]) {
     const {analysis,segment}=fixture(choice,confidence);
