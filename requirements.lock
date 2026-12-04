@@ -33,7 +33,7 @@ pytest-asyncio==0.26.0
 python-dotenv==1.2.3
 requests==2.34.2
 rich==15.0.0
-setuptools==84.0.0
+setuptools==84.1.0
 shellingham==1.5.4
 smart-open==8.0.1
 spacy==3.8.16
