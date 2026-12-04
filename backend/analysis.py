@@ -275,6 +275,17 @@ async def _confirm_connections(segments, concepts, profile, source_segments, run
         segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
 
 
+def _record_relational_memory(segment, memory):
+    segment['relational_memory'] = memory
+    if memory['uncertain'] or not memory['assessable']:
+        segment['flags'].append({'id': f'{segment["id"]}-relational-review', 'kind': 'relational_review',
+            'label': 'Connection demand needs review', 'detail': ' '.join(memory['notes']),
+            'suggestion': 'Check which relationships are already represented, independently needed, completed, or unresolved.',
+            'certainty': 'uncertain', 'evidence': [_evidence(segment)]})
+        if segment['status'] == 'clear':
+            segment['status'] = 'review'
+
+
 async def _review_relationships(segments, concepts, profile, source_segments, runner):
     passage = profile['passage']
     # Reconcile complete relationships with the proposed lexical groups.
@@ -330,6 +341,7 @@ async def _review_relationships(segments, concepts, profile, source_segments, ru
         items = proposals_by_segment[segment['id']]
         initial = assemble_relational_memory(segment, items, segment['judgments'], _supported, require_confirmation=True)
         if initial['assessable']:
+            _record_relational_memory(segment, initial)
             continue
         repair_segments.append(segment)
         segment['relational_review_history'] = [{
@@ -352,16 +364,11 @@ async def _review_relationships(segments, concepts, profile, source_segments, ru
                 segment['judgments'].pop(key)
     await confirm_accounting(repair_segments)
 
-    for segment in segments:
-        memory = assemble_relational_memory(segment, proposals_by_segment[segment['id']], segment['judgments'], _supported, require_confirmation=True)
-        segment['relational_memory'] = memory
-        if memory['uncertain'] or not memory['assessable']:
-            segment['flags'].append({'id': f'{segment["id"]}-relational-review', 'kind': 'relational_review',
-                'label': 'Connection demand needs review', 'detail': ' '.join(memory['notes']),
-                'suggestion': 'Check which relationships are already represented, independently needed, completed, or unresolved.',
-                'certainty': 'uncertain', 'evidence': [_evidence(segment)]})
-            if segment['status'] == 'clear':
-                segment['status'] = 'review'
+    for segment in repair_segments:
+        memory = assemble_relational_memory(
+            segment, proposals_by_segment[segment['id']], segment['judgments'], _supported,
+            require_confirmation=True)
+        _record_relational_memory(segment, memory)
 
 
 def _validate_payload(payload):
