@@ -2,6 +2,7 @@
 import json
 import re
 
+from .source_context import learner_profile
 from .errors import AnalysisError
 from .jev import check_request_size
 
@@ -406,7 +407,7 @@ def build_request(passage: str, segment: dict, concepts: list, profile: dict, so
         'assessment_window': 'During interpretation of the current clause, including required inputs; before completing it and releasing those inputs.',
         'source_clauses': source_clauses,
         'source_sentences': {key: value for key, value in source_sentences.items() if key in selected_sentence_ids},
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')}, 'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
         'current_candidate_occurrences': [contexts[c['id']] for c in current],
         'prior_candidate_occurrences': [contexts[c['id']] for c in prior],
     }

@@ -1,6 +1,7 @@
 """Short source checks of relational roles; a model check is not human validation."""
 import json
 
+from .source_context import learner_profile
 from .errors import AnalysisError
 from .jev import check_request_size
 from .relational_memory import assemble_relational_memory, selected_relational_role
@@ -69,8 +70,7 @@ def build_relational_confirmation_request(passage, segment, concepts, profile, s
         'current_clause': segment['text'],
         'reading_point': {k: segment[k] for k in ('id', 'start', 'end', 'sentence_id')},
         'assessment_window': 'DURING understanding or executing the current reading step, before its inputs can be released; not after completing it.',
-        'learner_profile': {**{k: profile.get(k, '') for k in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
     }
 
     def source_words(ids):

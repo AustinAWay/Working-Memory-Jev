@@ -5,6 +5,7 @@ choice. A failed check is an objection to examine, never a forced new count.
 """
 import json
 
+from .source_context import learner_profile
 from .errors import AnalysisError
 from .jev import check_request_size
 from .relational_memory import assemble_relational_memory
@@ -48,8 +49,7 @@ def build_relational_repair_request(passage, segment, concepts, profile, source_
         'current_clause': segment['text'],
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
         'assessment_window': 'During interpretation/execution of the current clause, before releasing required inputs.',
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
         'source_clauses': {sid: {'text': source['text'], 'start': source['start'], 'end': source['end']}
                            for sid, source in sources.items()}}
 

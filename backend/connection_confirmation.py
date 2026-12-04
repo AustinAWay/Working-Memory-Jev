@@ -6,6 +6,7 @@ are deliberately absent from the confirmation context.
 """
 import json
 
+from .source_context import learner_profile
 from .errors import AnalysisError
 from .prompts import COMMON, occurrence_context
 
@@ -94,8 +95,7 @@ def build_confirmation_request(passage, segment, concepts, profile, source_segme
     state = {
         'task': VERSION, 'passage_prefix': prefix, 'current_clause': segment['text'],
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
     }
     questions = {}
     for edge in segment.get('semantic_connections', {}).get('connections', []):

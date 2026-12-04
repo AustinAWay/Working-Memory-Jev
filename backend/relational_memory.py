@@ -8,6 +8,7 @@ support gate; a weaker separate claim stays listed for review with a reason.
 """
 import json
 
+from .source_context import learner_profile
 from .errors import AnalysisError
 from .jev import check_request_size
 from .semantic_connections import source_candidates
@@ -119,8 +120,7 @@ def build_relational_request(passage, segment, concepts, profile, source_segment
         'current_clause': segment['text'],
         'assessment_window': 'During interpretation of the current clause, including required inputs; before completing it and releasing those inputs.',
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
         'source_clauses': {source['id']: {'text': source['text'], 'start': source['start'], 'end': source['end']} for source in source_segments
                            if source['end'] <= segment['end'] and any(c['segment_id'] == source['id'] for c in pool)}}
     if coverage_accounting is not None:
