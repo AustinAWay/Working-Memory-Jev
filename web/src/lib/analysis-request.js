@@ -22,7 +22,10 @@ export async function requestAnalysis(form, { signal, fetchImpl = globalThis.fet
   }
   let body;
   try { body = await response.json(); }
-  catch { throw new Error('The local service returned an unreadable response. Please try again.'); }
+  catch (failure) {
+    if (signal?.aborted) throw failure;
+    throw new Error('The local service returned an unreadable response. Please try again.');
+  }
   if (!response.ok) {
     const message = body?.error?.message;
     throw new Error(typeof message === 'string' && message ? message : failedMessage);

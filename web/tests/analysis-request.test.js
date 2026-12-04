@@ -61,3 +61,14 @@ test('request cancellation retains the original abort reason', async () => {
     throw controller.signal.reason;
   } }), error => error === controller.signal.reason);
 });
+
+test('cancellation while reading the response body remains cancellation', async () => {
+  const controller = new AbortController();
+  await assert.rejects(requestAnalysis(form, { signal: controller.signal, fetchImpl: async () => ({
+    ok: true,
+    json: async () => {
+      controller.abort();
+      throw controller.signal.reason;
+    },
+  }) }), error => error === controller.signal.reason);
+});
