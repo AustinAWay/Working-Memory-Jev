@@ -247,6 +247,34 @@ def _assemble_primary_segments(source_segments, concepts, expected_questions, re
     ]
 
 
+def _supplementary_batches(segment, state, questions):
+    # No call or size check is needed when there is nothing for the model to decide.
+    if questions:
+        for chunk_state, chunk_questions in split_request(state, questions):
+            yield segment, chunk_state, chunk_questions
+
+
+async def _confirm_connections(segments, concepts, profile, source_segments, runner):
+    passage = profile['passage']
+    # Group membership only nominates pairs. A second independent decision
+    # establishes whether a direct source relation warrants a visible line.
+    connection_batches, proposals = [], {}
+    for segment in segments:
+        state, questions, pairs = build_connection_request(passage, segment, concepts, profile, source_segments)
+        proposals[segment['id']] = pairs
+        connection_batches.extend(_supplementary_batches(segment, state, questions))
+    await runner.apply(connection_batches)
+    for segment in segments:
+        segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported, require_confirmation=False)
+    confirmation_batches = []
+    for segment in segments:
+        state, questions = build_confirmation_request(passage, segment, concepts, profile, source_segments)
+        confirmation_batches.extend(_supplementary_batches(segment, state, questions))
+    await runner.apply(confirmation_batches)
+    for segment in segments:
+        segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
+
+
 def _validate_payload(payload):
     if not isinstance(payload, dict):
         raise AnalysisError('invalid_input', 'The analysis request must be an object.')
@@ -314,27 +342,7 @@ async def _analyze(payload, api_key, started):
         segments = _assemble_primary_segments(extracted['segments'], concepts, expected_questions,
                                               await runner.evaluate(batches))
 
-        # Group membership only nominates pairs. A second independent decision
-        # establishes whether a direct source relation warrants a visible line.
-        connection_batches, proposals = [], {}
-        for segment in segments:
-            state, questions, pairs = build_connection_request(payload['passage'], segment, concepts, payload, extracted['segments'])
-            proposals[segment['id']] = pairs
-            if questions:
-                connection_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
-        await runner.apply(connection_batches)
-        for segment in segments:
-            segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported, require_confirmation=False)
-        confirmation_batches = []
-        for segment in segments:
-            state, questions = build_confirmation_request(payload['passage'], segment, concepts, payload, extracted['segments'])
-            if questions:
-                confirmation_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
-        await runner.apply(confirmation_batches)
-        for segment in segments:
-            segment['semantic_connections'] = assemble_connections(proposals[segment['id']], segment['judgments'], _supported)
+        await _confirm_connections(segments, concepts, payload, extracted['segments'], runner)
 
         # Reconcile complete relationships with the proposed lexical groups.
         # Evidence words are reusable; only independently needed, otherwise
@@ -350,9 +358,7 @@ async def _analyze(payload, api_key, started):
             # same relation once as a predicate and again as "missing" coverage.
             coverage_keys = {'relational_' + item['id'] for item in items if item['basis'] == ['coverage']}
             questions = {key: question for key, question in questions.items() if key not in coverage_keys}
-            if questions:
-                relational_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
+            relational_batches.extend(_supplementary_batches(segment, state, questions))
         await runner.apply(relational_batches)
         coverage_batches = []
         for segment in segments:
@@ -365,18 +371,14 @@ async def _analyze(payload, api_key, started):
             state, questions, items = build_relational_request(
                 payload['passage'], segment, concepts, payload, extracted['segments'], coverage_accounting=accounting)
             relational_proposals[segment['id']] = base_proposals + [item for item in items if item['basis'] == ['coverage']]
-            if questions:
-                coverage_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
+            coverage_batches.extend(_supplementary_batches(segment, state, questions))
         await runner.apply(coverage_batches)
         relational_confirmation_batches = []
         for segment in segments:
             state, questions = build_relational_confirmation_request(
                 payload['passage'], segment, concepts, payload, extracted['segments'],
                 relational_proposals[segment['id']])
-            if questions:
-                relational_confirmation_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
+            relational_confirmation_batches.extend(_supplementary_batches(segment, state, questions))
         await runner.apply(relational_confirmation_batches)
 
         # One bounded correction attempt can recover a disputed representation.
@@ -398,9 +400,7 @@ async def _analyze(payload, api_key, started):
             }]
             state, questions = build_relational_repair_request(
                 payload['passage'], segment, concepts, payload, extracted['segments'], items, _supported)
-            if questions:
-                repair_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
+            repair_batches.extend(_supplementary_batches(segment, state, questions))
         await runner.apply(repair_batches)
         repair_coverage_batches = []
         for segment in repair_segments:
@@ -413,9 +413,7 @@ async def _analyze(payload, api_key, started):
             state, questions, items = build_relational_request(
                 payload['passage'], segment, concepts, payload, extracted['segments'], coverage_accounting=accounting)
             relational_proposals[segment['id']] = base_proposals + [item for item in items if item['basis'] == ['coverage']]
-            if questions:
-                repair_coverage_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
+            repair_coverage_batches.extend(_supplementary_batches(segment, state, questions))
         await runner.apply(repair_coverage_batches)
         repair_confirmation_batches = []
         for segment in repair_segments:
@@ -428,9 +426,7 @@ async def _analyze(payload, api_key, started):
             state, questions = build_relational_confirmation_request(
                 payload['passage'], segment, concepts, payload, extracted['segments'],
                 relational_proposals[segment['id']])
-            if questions:
-                repair_confirmation_batches.extend((segment, chunk_state, chunk_questions)
-                    for chunk_state, chunk_questions in split_request(state, questions))
+            repair_confirmation_batches.extend(_supplementary_batches(segment, state, questions))
         await runner.apply(repair_confirmation_batches)
         for segment in segments:
             memory = assemble_relational_memory(segment, relational_proposals[segment['id']], segment['judgments'], _supported, require_confirmation=True)
