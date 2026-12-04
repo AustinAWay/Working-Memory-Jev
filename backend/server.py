@@ -116,9 +116,9 @@ async def analyze_request(request: Request):
         return error_response("content_type", "Send the passage as JSON.", 415)
     body = bytearray()
     async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > BODY_LIMIT:
+        if len(body) + len(chunk) > BODY_LIMIT:
             return error_response("too_large", "This request is too large. Use a passage under 6,000 characters.", 413)
+        body.extend(chunk)
     try:
         payload = AnalysisInput.model_validate(json.loads(body))
     except (ValueError, ValidationError, UnicodeDecodeError):
