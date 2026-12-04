@@ -1,6 +1,7 @@
 """Short source checks of relational roles; a model check is not human validation."""
 import json
 
+from .source_context import ReadingSource, learner_profile
 from .errors import AnalysisError
 from .jev import check_request_size
 from .relational_memory import assemble_relational_memory, selected_relational_role
@@ -47,15 +48,7 @@ def _invalid():
 
 def build_relational_confirmation_request(passage, segment, concepts, profile, source_segments, proposals):
     """Check every offered non-unknown initial claim without transmitting its vote strength."""
-    encoded = passage.encode('utf-16-le')
-    end = segment['end']
-    lookup = {c['id']: c for c in concepts}
-    sources = {s['id']: s for s in source_segments if s['end'] <= end}
-    if segment['id'] not in sources:
-        raise _invalid()
-    for source in sources.values():
-        if encoded[source['start'] * 2:source['end'] * 2].decode('utf-16-le') != source['text']:
-            raise _invalid()
+    source = ReadingSource(passage, segment, concepts, source_segments, _invalid)
     by_id = {p['id']: p for p in proposals}
     if len(by_id) != len(proposals):
         raise _invalid()
@@ -65,28 +58,17 @@ def build_relational_confirmation_request(passage, segment, concepts, profile, s
     provisional = assemble_relational_memory(segment, proposals, judgments, lambda _: False)
     state = {
         'task': VERSION,
-        'passage_prefix': encoded[:end * 2].decode('utf-16-le'),
+        'passage_prefix': source.prefix,
         'current_clause': segment['text'],
         'reading_point': {k: segment[k] for k in ('id', 'start', 'end', 'sentence_id')},
         'assessment_window': 'DURING understanding or executing the current reading step, before its inputs can be released; not after completing it.',
-        'learner_profile': {**{k: profile.get(k, '') for k in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
     }
-
-    def source_words(ids):
-        words = []
-        for cid in ids:
-            c = lookup.get(cid)
-            if (c is None or not 0 <= c['start'] < c['end'] <= end or c['segment_id'] not in sources
-                    or encoded[c['start'] * 2:c['end'] * 2].decode('utf-16-le') != c['label']):
-                raise _invalid()
-            words.append([c['label'], c['segment_id'], c['start'], c['end']])
-        return words
 
     def relation(item):
         ids = item['evidence_concept_ids']
-        words = source_words(ids)
-        source_ids = list(dict.fromkeys(lookup[cid]['segment_id'] for cid in ids))
+        words = source.source_words(ids)
+        source_ids = list(dict.fromkeys(source.concepts[cid]['segment_id'] for cid in ids))
         # Shared state already quotes the full current step. Do not repeat a
         # 6000-character clause for every hypothesis or all its lexical tags.
         description = {'id': item['id'], 'basis': item['basis']}
@@ -95,7 +77,7 @@ def build_relational_confirmation_request(passage, segment, concepts, profile, s
         else:
             description['source_words'] = words
         description['complete_source_clauses'] = [
-            {'id': sid, **({'text_in_state': 'current_clause'} if sid == segment['id'] else {'text': sources[sid]['text']})}
+            {'id': sid, **({'text_in_state': 'current_clause'} if sid == segment['id'] else {'text': source.clauses[sid]['text']})}
             for sid in source_ids]
         return description
 
@@ -103,7 +85,7 @@ def build_relational_confirmation_request(passage, segment, concepts, profile, s
         # Quote exact group words by their source clause. Long display labels and
         # duplicate offsets are not needed for this complete-meaning check.
         quoted = {}
-        for text, sid, _, _ in source_words(item['concept_ids']):
+        for text, sid, _, _ in source.source_words(item['concept_ids']):
             quoted.setdefault(sid, []).append(text)
         return {'id': item['id'], 'quoted_words_by_source_clause': quoted}
 
@@ -164,24 +146,24 @@ def build_relational_confirmation_request(passage, segment, concepts, profile, s
             + json.dumps(context, ensure_ascii=False, separators=(',', ':')), 'criteria': dict(criteria)}
         # Short passages get a direct, readable claim alongside the exact audit
         # record. Dense requests retain the same words in compact shared context.
-        source_ids = list(dict.fromkeys(lookup[cid]['segment_id'] for cid in proposal['evidence_concept_ids']))
+        source_ids = list(dict.fromkeys(source.concepts[cid]['segment_id'] for cid in proposal['evidence_concept_ids']))
         direct = ' CURRENT READING STEP: ' + json.dumps(segment['text'], ensure_ascii=False)
-        direct += '. TARGET SOURCE CLAUSE(S): ' + json.dumps([sources[sid]['text'] for sid in source_ids], ensure_ascii=False)
+        direct += '. TARGET SOURCE CLAUSE(S): ' + json.dumps([source.clauses[sid]['text'] for sid in source_ids], ensure_ascii=False)
         if not is_coverage:
-            direct += '. TARGET WORD(S): ' + json.dumps([lookup[cid]['label'] for cid in proposal['evidence_concept_ids']], ensure_ascii=False)
+            direct += '. TARGET WORD(S): ' + json.dumps([source.concepts[cid]['label'] for cid in proposal['evidence_concept_ids']], ensure_ascii=False)
         if role == 'represented':
             named = context['named_counted_representation']
             if 'quoted_words_by_source_clause' in named:
                 direct += '. NAMED COUNTED GROUP, ONLY THESE WORDS: ' + json.dumps(list(named['quoted_words_by_source_clause'].values()), ensure_ascii=False)
             else:
-                named_sources = list(dict.fromkeys(lookup[cid]['segment_id'] for cid in target['evidence_concept_ids']))
-                direct += '. NAMED EARLIER RELATIONSHIP SOURCE: ' + json.dumps([sources[sid]['text'] for sid in named_sources], ensure_ascii=False)
-                direct += '. NAMED EARLIER ANCHOR WORDS: ' + json.dumps([lookup[cid]['label'] for cid in target['evidence_concept_ids']], ensure_ascii=False)
+                named_sources = list(dict.fromkeys(source.concepts[cid]['segment_id'] for cid in target['evidence_concept_ids']))
+                direct += '. NAMED EARLIER RELATIONSHIP SOURCE: ' + json.dumps([source.clauses[sid]['text'] for sid in named_sources], ensure_ascii=False)
+                direct += '. NAMED EARLIER ANCHOR WORDS: ' + json.dumps([source.concepts[cid]['label'] for cid in target['evidence_concept_ids']], ensure_ascii=False)
         if role == 'separate' or is_coverage:
             direct += '. ALREADY-COUNTED GROUPS (each list is one group): ' + json.dumps(
-                [[lookup[cid]['label'] for cid in item['concept_ids']] for item in groups.values()], ensure_ascii=False)
+                [[source.concepts[cid]['label'] for cid in item['concept_ids']] for item in groups.values()], ensure_ascii=False)
             direct += '. EARLIER EXTRA RELATIONSHIPS: ' + json.dumps([
-                [sources[sid]['text'] for sid in dict.fromkeys(lookup[cid]['segment_id'] for cid in by_id[u['proposal_ids'][0]]['evidence_concept_ids'])]
+                [source.clauses[sid]['text'] for sid in dict.fromkeys(source.concepts[cid]['segment_id'] for cid in by_id[u['proposal_ids'][0]]['evidence_concept_ids'])]
                 for u in provisional['units'] if index_by_id[u['proposal_ids'][0]] < index], ensure_ascii=False)
         expanded = {**compact, 'instructions': lead + instructions + direct + '. CLAIM CONTEXT: '
                     + json.dumps(context, ensure_ascii=False, separators=(',', ':'))}

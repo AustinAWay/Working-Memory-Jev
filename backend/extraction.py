@@ -4,6 +4,7 @@ Candidate spans are occurrences, not assertions about cognitive chunks or identi
 All public offsets use UTF-16; private _start/_end offsets use Python characters.
 """
 from functools import lru_cache
+from itertools import accumulate
 import re
 import threading
 import unicodedata
@@ -175,6 +176,10 @@ def extract_passage(text: str) -> dict:
         raise AnalysisError('invalid_unicode', 'The passage contains an invalid Unicode character. Paste it again as plain text.') from None
     if length > MAX_CHARACTERS:
         raise AnalysisError('coverage_limit', f'This version supports at most {MAX_CHARACTERS:,} characters. Analyze a shorter passage.')
+    # Parser indexes are code points. Only astral characters require a map
+    # to the browser's UTF-16 coordinates.
+    offsets = (range(length + 1) if length == len(text) else
+               list(accumulate((2 if ord(char) > 0xffff else 1 for char in text), initial=0)))
     # spaCy's shared vocabulary is mutated during parsing; serialize this short step.
     with _PARSER_LOCK:
         doc = get_parser()(text)
@@ -183,7 +188,7 @@ def extract_passage(text: str) -> dict:
         sentence_bounds = [(start, end) for start, end in sentence_bounds if start < end]
     sentences = [
         {'id': f'sentence-{i + 1}', 'index': i, 'text': text[start:end],
-         'start': utf16_offset(text, start), 'end': utf16_offset(text, end), 'segment_ids': []}
+         'start': offsets[start], 'end': offsets[end], 'segment_ids': []}
         for i, (start, end) in enumerate(sentence_bounds)
     ]
     segments = []
@@ -192,7 +197,7 @@ def extract_passage(text: str) -> dict:
         sentence = sentences[sentence_index]
         segment_id = f's{i + 1}'
         sentence['segment_ids'].append(segment_id)
-        segments.append({'id': segment_id, 'index': i, 'text': text[start:end], 'start': utf16_offset(text, start), 'end': utf16_offset(text, end), 'sentence_id': sentence['id'], '_start': start, '_end': end})
+        segments.append({'id': segment_id, 'index': i, 'text': text[start:end], 'start': offsets[start], 'end': offsets[end], 'sentence_id': sentence['id'], '_start': start, '_end': end})
     spans = set()
     for chunk in doc.noun_chunks:
         start, end = chunk.start_char, chunk.end_char
@@ -245,6 +250,10 @@ def extract_passage(text: str) -> dict:
     # Passage length bounds parsing work. The request planner batches decisions;
     # neither sentence count nor candidate density should discard valid input.
     warnings, coverage_notes = _coverage_warnings(text, doc)
+    def token_source(token):
+        return {'text': token.text, 'start': offsets[token.idx],
+                'end': offsets[token.idx + len(token)], 'lemma': token.lemma_}
+
     concepts = []
     for start, end, kind in sorted(spans):
         segment = next((s for s in segments if s['_start'] <= start < end <= s['_end']), None)
@@ -256,14 +265,10 @@ def extract_passage(text: str) -> dict:
         source_span = doc.char_span(start, end, alignment_mode='expand')
         root = source_span.root
 
-        def token_source(token):
-            return {'text': token.text, 'start': utf16_offset(text, token.idx),
-                    'end': utf16_offset(text, token.idx + len(token)), 'lemma': token.lemma_}
-
         grammar_hint = {'role': root.dep_, 'pos': root.pos_, 'root': token_source(root), 'head': token_source(root.head)}
         if root.head.head != root.head:
             grammar_hint['head_parent'] = token_source(root.head.head)
-        concepts.append({'id': f'c{len(concepts) + 1}', 'label': text[start:end], 'kind': kind, 'start': utf16_offset(text, start), 'end': utf16_offset(text, end), 'segment_id': segment['id'], 'sentence_id': segment['sentence_id'], 'familiarity': 'unknown', 'origin': 'parser',
+        concepts.append({'id': f'c{len(concepts) + 1}', 'label': text[start:end], 'kind': kind, 'start': offsets[start], 'end': offsets[end], 'segment_id': segment['id'], 'sentence_id': segment['sentence_id'], 'familiarity': 'unknown', 'origin': 'parser',
                          'grammar_hint': grammar_hint})
     if not concepts:
         note = 'No reliable lexical candidates were found. Only broad clause judgments are available; candidate coverage needs educator review.'

@@ -9,6 +9,7 @@ from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
 
 import httpx
+from .concurrency import LoopConcurrencyLimit, gather_or_cancel
 from .errors import AnalysisError
 
 MODEL = 'jev-1.13.0'
@@ -22,6 +23,10 @@ SAMPLES_ENV = 'PASSAGE_JEV_SAMPLES'
 DEFAULT_SAMPLES, MIN_SAMPLES, MAX_SAMPLES = 2, 1, 5
 INPUT_USD_PER_MILLION = 0.042  # https://docs.typesafe.ai/models, checked 2026-09-17.
 logger = logging.getLogger(__name__)
+
+
+MAX_CONCURRENT_POSTS = 4
+_POST_LIMIT = LoopConcurrencyLimit(MAX_CONCURRENT_POSTS)
 
 
 class InvalidResponseReason(str, Enum):
@@ -51,7 +56,7 @@ def _invalid(reason: InvalidResponseReason):
 
 
 def _probability(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 1
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 1
 
 
 def validate_response(body: dict, questions: dict) -> dict:
@@ -133,38 +138,40 @@ def _validate_partial_response(body: dict, questions: dict) -> dict:
     return {'model': MODEL, 'answers': valid, 'usage': envelope['usage'], 'unavailable': unavailable}
 
 
+def _json_size(value):
+    return len(json.dumps(value, ensure_ascii=False).encode('utf-8'))
+
+
+def _require_request_size(size):
+    if size > MAX_REQUEST_BYTES:
+        raise AnalysisError('context_limit', 'This passage produces a decision batch beyond the conservative context limit. Shorten the passage or learner notes and try again; nothing was sent.')
+
+
 def check_request_size(state, questions):
     body = {'model': MODEL, 'state': state, 'questions': questions}
-    if len(json.dumps(body, ensure_ascii=False).encode('utf-8')) > MAX_REQUEST_BYTES:
-        raise AnalysisError('context_limit', 'This passage produces a decision batch beyond the conservative context limit. Shorten the passage or learner notes and try again; nothing was sent.')
+    _require_request_size(_json_size(body))
     return body
 
 
 def split_request(state: dict, questions: dict) -> list[tuple[dict, dict]]:
-    """Partition independent questions without changing their state or wording.
-
-    Every single question is preflighted first against the 96,000-byte cap. A
-    long set can therefore be delivered in full; only a question that cannot
-    fit with its state is rejected.
-    """
-    if not questions:
-        check_request_size(state, questions)
-        return []
-    for key, question in questions.items():
-        check_request_size(state, {key: question})
+    """Keep whole questions in order and preflight every batch before dispatch."""
+    envelope_size = _json_size({'model': MODEL, 'state': state, 'questions': {}})
+    _require_request_size(envelope_size)
     chunks = []
     pending = {}
+    size = envelope_size
     for key, question in questions.items():
-        proposed = {**pending, key: question}
-        try:
-            check_request_size(state, proposed)
-        except AnalysisError as error:
-            if error.code != 'context_limit':
-                raise
+        # The envelope already includes the braces around the questions object.
+        entry_size = _json_size({key: question}) - len('{}')
+        _require_request_size(envelope_size + entry_size)
+        separator_size = len(', ') if pending else 0
+        if size + separator_size + entry_size > MAX_REQUEST_BYTES:
             chunks.append((state, pending))
-            pending = {key: question}
-        else:
-            pending = proposed
+            pending = {}
+            size = envelope_size
+            separator_size = 0
+        pending[key] = question
+        size += separator_size + entry_size
     if pending:
         chunks.append((state, pending))
     return chunks
@@ -223,16 +230,6 @@ def _aggregate_answers(answers: list[dict], question: dict) -> tuple[dict, float
     return {'type': 'choice', 'choice': choice, 'confidence': _confidence(probabilities), 'probabilities': probabilities}, agreement
 
 
-async def _gather_or_cancel(tasks):
-    try:
-        return await asyncio.gather(*tasks)
-    except BaseException:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        raise
-
-
 class JevClient:
     def __init__(self, api_key: str, *, transport=None, retry_delay: float = 0.75, samples: int | None = None):
         if not isinstance(api_key, str) or not api_key.strip():
@@ -266,8 +263,9 @@ class JevClient:
         check_request_size(state, questions)
         if self.samples_per_question == 1:
             return await self._evaluate_once(state, questions)
-        tasks = [asyncio.create_task(self._evaluate_once(state, questions)) for _ in range(self.samples_per_question)]
-        samples = await _gather_or_cancel(tasks)
+        samples = await gather_or_cancel(
+            self._evaluate_once(state, questions) for _ in range(self.samples_per_question)
+        )
         answers, unavailable = {}, {}
         for key, question in questions.items():
             valid = [sample['answers'][key] for sample in samples if key in sample['answers']]
@@ -288,14 +286,15 @@ class JevClient:
         answers = {}
         usage = {'input_tokens': 0, 'output_tokens': 0}
         for attempt in range(2):
-            try:
+            async with _POST_LIMIT.semaphore():
                 self.request_count += 1
-                async with asyncio.timeout(CALL_TIMEOUT_SECONDS):
-                    response = await self._client.post(ENDPOINT, json=body)
-            except (httpx.TimeoutException, TimeoutError):
-                raise AnalysisError('upstream_timeout', 'The analysis service timed out. No analysis was accepted. Try a shorter passage or retry.', 504) from None
-            except httpx.RequestError:
-                raise AnalysisError('upstream_connection', 'The analysis service could not be reached. Check your connection and retry.', 502) from None
+                try:
+                    async with asyncio.timeout(CALL_TIMEOUT_SECONDS):
+                        response = await self._client.post(ENDPOINT, json=body)
+                except (httpx.TimeoutException, TimeoutError):
+                    raise AnalysisError('upstream_timeout', 'The analysis service timed out. No analysis was accepted. Try a shorter passage or retry.', 504) from None
+                except httpx.RequestError:
+                    raise AnalysisError('upstream_connection', 'The analysis service could not be reached. Check your connection and retry.', 502) from None
             status = response.status_code
             if status in {429, 529}:
                 delay = _retry_seconds(response.headers.get('retry-after'), self.retry_delay)
@@ -311,7 +310,7 @@ class JevClient:
             try:
                 try:
                     result = response.json()
-                except (ValueError, UnicodeDecodeError):
+                except (ValueError, UnicodeDecodeError, RecursionError):
                     raise _invalid(InvalidResponseReason.INVALID_JSON) from None
                 validated = _validate_partial_response(result, pending)
             except AnalysisError as error:

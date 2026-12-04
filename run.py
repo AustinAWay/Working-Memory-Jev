@@ -3,7 +3,6 @@ import argparse
 import json
 import threading
 import time
-import urllib.error
 import urllib.request
 import webbrowser
 
@@ -15,8 +14,9 @@ URL = "http://127.0.0.1:8765"
 def already_running():
     try:
         with urllib.request.urlopen(URL + "/api/health", timeout=.5) as response:
-            return json.load(response).get("app") == "passage"
-    except (OSError, ValueError, urllib.error.URLError):
+            health = json.load(response)
+            return isinstance(health, dict) and health.get("app") == "passage"
+    except (OSError, ValueError, RecursionError):
         return False
 
 

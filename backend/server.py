@@ -16,10 +16,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from .jev import MODEL
+
 APP_ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = APP_ROOT.parents[1]
 DIST = APP_ROOT / "web" / "dist"
-MODEL = "jev-1.13.0"
 ANALYSIS_TIMEOUT = 305.0
 BODY_LIMIT = 40_000
 active_analyses = 0
@@ -115,12 +116,12 @@ async def analyze_request(request: Request):
         return error_response("content_type", "Send the passage as JSON.", 415)
     body = bytearray()
     async for chunk in request.stream():
-        body.extend(chunk)
-        if len(body) > BODY_LIMIT:
+        if len(body) + len(chunk) > BODY_LIMIT:
             return error_response("too_large", "This request is too large. Use a passage under 6,000 characters.", 413)
+        body.extend(chunk)
     try:
         payload = AnalysisInput.model_validate(json.loads(body))
-    except (ValueError, ValidationError, UnicodeDecodeError):
+    except (ValueError, ValidationError, UnicodeDecodeError, RecursionError):
         return error_response("invalid_input", "Check your inputs: enter 1–6,000 characters, choose 1–5 slots and reading grade 1–12, and keep learner notes under 1,500 characters.", 422)
     key = get_api_key()
     if not key:

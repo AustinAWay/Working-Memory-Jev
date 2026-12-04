@@ -8,6 +8,7 @@ support gate; a weaker separate claim stays listed for review with a reason.
 """
 import json
 
+from .source_context import ReadingSource, learner_profile
 from .errors import AnalysisError
 from .jev import check_request_size
 from .semantic_connections import source_candidates
@@ -110,22 +111,21 @@ def propose_relational_memory(segment, concepts):
 
 def build_relational_request(passage, segment, concepts, profile, source_segments, *, coverage_accounting=None):
     proposals = propose_relational_memory(segment, concepts)
-    encoded = passage.encode('utf-16-le')
     pool = source_candidates(segment, concepts)
+    source = ReadingSource(passage, segment, pool, source_segments, _invalid)
     for candidate in pool:
-        if encoded[candidate['start'] * 2:candidate['end'] * 2].decode('utf-16-le') != candidate['label']:
-            raise _invalid()
-    state = {'task': VERSION, 'passage_prefix': encoded[:segment['end'] * 2].decode('utf-16-le'),
+        source.occurrence(candidate['id'])
+    source_ids = {candidate['segment_id'] for candidate in pool}
+    state = {'task': VERSION, 'passage_prefix': source.prefix,
         'current_clause': segment['text'],
         'assessment_window': 'During interpretation of the current clause, including required inputs; before completing it and releasing those inputs.',
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
-        'source_clauses': {source['id']: {'text': source['text'], 'start': source['start'], 'end': source['end']} for source in source_segments
-                           if source['end'] <= segment['end'] and any(c['segment_id'] == source['id'] for c in pool)}}
+        'learner_profile': learner_profile(profile),
+        'source_clauses': {sid: {key: clause[key] for key in ('text', 'start', 'end')}
+                           for sid, clause in source.clauses.items() if sid in source_ids}}
     if coverage_accounting is not None:
         state['relationship_accounting_before_coverage'] = coverage_accounting
-    lookup = {candidate['id']: candidate for candidate in pool}
+    lookup = source.concepts
     groups = {group['id']: group for group in segment.get('suggested_units', [])}
     by_id = {proposal['id']: proposal for proposal in proposals}
 

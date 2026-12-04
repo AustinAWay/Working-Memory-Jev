@@ -17,7 +17,7 @@ npm run build
 cd ..
 ```
 
-On macOS, `Setup.command` performs installation and builds the interface if its build is absent. It uses `uv` when available, otherwise Python's virtual environment support. `Start.command` launches the local server. After changing frontend files, run a new production build explicitly; an existing `web/dist/index.html` causes the setup script to skip its build step.
+On macOS, `Setup.command` installs the locked dependencies and rebuilds the interface, including when a previous build exists. It uses `uv` when available, otherwise Python's virtual environment support. `Start.command` launches the local server. After changing frontend files, rerun setup or run a new production build explicitly.
 
 ## Source map
 

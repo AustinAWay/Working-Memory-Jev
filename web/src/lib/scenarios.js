@@ -61,6 +61,7 @@ export function createScenario(segment, concepts) {
 export function scenarioCount(scenario, segment) {
   if (!Array.isArray(scenario?.units)) return null;
   if (scenario.confirmed === true) return scenario.units.length;
+  if (!scenario.units.length && segment && !segment.concept_ids?.length && !segment.suggested_unit_ids?.length) return null;
   if (scenario.assessable === false || segment?.memory?.assessable === false
     || ((scenario.memoryVersion === ACTIVE_GROUPS_VERSION || segment?.memory?.version === ACTIVE_GROUPS_VERSION)
       && !scenario.units.length && !scenario.nonContentEmpty && !isKnownEmptyActiveGrouping(segment))) return null;

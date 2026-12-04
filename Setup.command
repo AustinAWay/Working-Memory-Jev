@@ -13,9 +13,7 @@ else
   python3 -m venv .venv
   .venv/bin/python -m pip install -r requirements.lock
 fi
-if [[ ! -f web/dist/index.html ]]; then
-  cd web
-  npm ci
-  npm run build
-fi
+cd web
+npm ci
+npm run build
 print 'Passage is ready. Open Start.command to launch it.'

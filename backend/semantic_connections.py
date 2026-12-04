@@ -7,6 +7,7 @@ only nominates a pair; none of these is evidence sufficient to draw a line.
 import json
 import re
 
+from .source_context import learner_profile
 from .prompts import COMMON, occurrence_context
 
 VERSION = 'semantic-connections-v1'
@@ -192,7 +193,7 @@ def build_connection_request(passage, segment, concepts, profile, source_segment
         'task': VERSION,
         'passage_prefix': prefix, 'current_clause': segment['text'],
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')}, 'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
     }
     questions = {}
     for proposal in proposals:

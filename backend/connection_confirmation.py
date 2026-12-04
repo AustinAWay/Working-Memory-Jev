@@ -6,6 +6,7 @@ are deliberately absent from the confirmation context.
 """
 import json
 
+from .source_context import ReadingSource, learner_profile
 from .errors import AnalysisError
 from .prompts import COMMON, occurrence_context
 
@@ -86,16 +87,11 @@ def _invalid_pair():
 
 def build_confirmation_request(passage, segment, concepts, profile, source_segments):
     """Return typed confirmation questions for the first pass's positive edges."""
-    encoded = passage.encode('utf-16-le')
-    reading_end = segment['end']
-    prefix = encoded[:reading_end * 2].decode('utf-16-le')
-    available = [source for source in source_segments if source['end'] <= reading_end]
-    by_id = {candidate['id']: candidate for candidate in concepts}
+    source = ReadingSource(passage, segment, concepts, source_segments, _invalid_pair)
     state = {
-        'task': VERSION, 'passage_prefix': prefix, 'current_clause': segment['text'],
+        'task': VERSION, 'passage_prefix': source.prefix, 'current_clause': segment['text'],
         'reading_point': {key: segment[key] for key in ('id', 'start', 'end', 'sentence_id')},
-        'learner_profile': {**{key: profile.get(key, '') for key in ('goal', 'known_concepts', 'presentation')},
-                            'reading_grade': profile.get('reading_grade', 6)},
+        'learner_profile': learner_profile(profile),
     }
     questions = {}
     for edge in segment.get('semantic_connections', {}).get('connections', []):
@@ -112,11 +108,8 @@ def build_confirmation_request(passage, segment, concepts, profile, source_segme
             raise _invalid_pair()
         pair = {}
         for endpoint in ('from', 'to'):
-            candidate = by_id.get(edge.get(endpoint + '_concept_id'))
-            if (candidate is None or not 0 <= candidate['start'] < candidate['end'] <= reading_end
-                    or encoded[candidate['start'] * 2:candidate['end'] * 2].decode('utf-16-le') != candidate['label']):
-                raise _invalid_pair()
-            pair[endpoint] = occurrence_context(candidate, reading_end, available)
+            candidate = source.occurrence(edge.get(endpoint + '_concept_id'))
+            pair[endpoint] = occurrence_context(candidate, segment['end'], source.clauses.values())
         if pair['from']['id'] == pair['to']['id']:
             raise _invalid_pair()
         questions[question_key] = {

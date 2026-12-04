@@ -183,6 +183,10 @@ for (const [name, mutate] of [
     s.memory.decisions[2].certainty = 'supported';
   }],
   ['missing active model metadata', (s) => { delete s.memory; }],
+  ['removed active model envelope with surviving role judgments', (s) => {
+    delete s.memory; delete s.suggested_units;
+    s.judgments.memory_water2 = choice('separate');
+  }],
 ]) {
   test(`malformed active groups are rejected: ${name}`, () => {
     const analysis = fixture(); mutate(analysis.segments[1]);

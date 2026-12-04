@@ -234,3 +234,12 @@ def test_short_complete_condition_is_quoted_directly_with_its_named_group():
         assert 'CURRENT READING STEP: "If the lamp is on,"' in question['instructions']
         assert 'TARGET SOURCE CLAUSE(S): ["If the lamp is on,"]' in question['instructions']
         assert 'NAMED COUNTED GROUP, ONLY THESE WORDS: [["the lamp", "is", "on"]]' in question['instructions']
+
+
+def test_relationship_confirmation_rejects_a_real_quote_assigned_to_another_clause():
+    text = 'Maya holds a cup. Omar holds a bowl.'
+    data, segment, proposals = setup(text)
+    concept(data, 'Omar')['segment_id'] = data['segments'][0]['id']
+    with pytest.raises(AnalysisError) as exc:
+        build(text, data, segment, proposals)
+    assert exc.value.code == 'upstream_invalid_response'
