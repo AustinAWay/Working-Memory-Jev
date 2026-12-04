@@ -34,6 +34,7 @@ backend/
   relational_memory.py        Additional relationships versus existing groups
   relational_confirmation.py  Checks of complete bindings and coverage
   relational_repair.py        One source-based correction pass
+  relational_review.py        Accounting lifecycle, correction history, renewed proofs
   reading_trace.py            Original source trace and strict audit transitions
 web/
   src/App.jsx                 Interface composition and scenario controls
