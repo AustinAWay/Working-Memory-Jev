@@ -49,6 +49,43 @@ test('response validation rejects invented concept labels and broken sentence me
   assert.throws(() => validateAnalysis({ ...analysis, sentences: [{ ...analysis.sentences[0], segment_ids: ['segment-1', 'segment-1'] }] }, passage), /sentence connections/);
 });
 
+function repeatedSource() {
+  const result = structuredClone(analysis);
+  result.passage = 'Water moves. Water stays.';
+  const second = { ...segment, id: 'next', sentence_id: 'last', index: 1, start: 13, end: 25,
+    text: 'Water stays.', concept_ids: ['other'], suggested_unit_ids: ['water', 'other'],
+    dependencies: [{ concept_id: 'water', source_segment_id: segment.id, label: 'Water', decision: 'needed' }],
+    flags: [{ label: 'Review the subject', evidence: [{ text: 'Water', start: 13, end: 18 }] }] };
+  result.segments.push(second);
+  result.sentences.push({ ...result.sentences[0], id: 'last', index: 1, start: 13, end: 25, text: second.text, segment_ids: ['next'] });
+  result.concepts.push({ ...concept, id: 'other', segment_id: 'next', start: 13, end: 18 });
+  return result;
+}
+
+test('a legacy dependency can refer to the earlier occurrence of a repeated word', () => {
+  const result = repeatedSource();
+  assert.equal(validateAnalysis(result, result.passage), result);
+});
+
+for (const [name, mutate] of [
+  ['occurrence offsets from another clause', r => Object.assign(r.concepts[0], {start: 13, end: 18})],
+  ['an occurrence assigned to the wrong sentence', r => { r.concepts[0].sentence_id = 'last'; }],
+  ['an occurrence missing from its owner', r => { r.segments[0].concept_ids = []; }],
+  ['a current candidate from an earlier clause', r => { r.segments[1].concept_ids.push('water'); }],
+  ['a future suggestion', r => { r.segments[0].suggested_unit_ids.push('other'); }],
+  ['a flag quoting an occurrence outside its clause', r => Object.assign(r.segments[1].flags[0].evidence[0], {start: 0, end: 5})],
+  ['a flag without a renderable label', r => { delete r.segments[1].flags[0].label; }],
+  ['a dependency pointing to the wrong clause', r => { r.segments[1].dependencies[0].source_segment_id = 'next'; }],
+  ['a dependency with an invented label', r => { r.segments[1].dependencies[0].label = 'Fire'; }],
+  ['a future dependency', r => { r.segments[0].dependencies.push({concept_id: 'other', source_segment_id: 'next', label: 'Water'}); }],
+]) {
+  test(`source validation rejects ${name}`, () => {
+    const result = repeatedSource();
+    mutate(result);
+    assert.throws(() => validateAnalysis(result, result.passage), /source|evidence|connection|original text/i);
+  });
+}
+
 test('exported drafts contain no count verdict; confirmed reports state the assumptions', () => {
   const draft = createScenario(segment, [concept]);
   const exported = buildExport(analysis, { [segment.id]: draft }, 4, {});
