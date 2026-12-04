@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { reviewCount, validateAnalysis } from './evidence.js';
-import { buildAnalysisPayload } from './profile.js';
+import { reviewCount } from './evidence.js';
+import { requestAnalysis } from './analysis-request.js';
 
 export function useAnalysis() {
   const [result, setResult] = useState(null);
@@ -46,17 +46,7 @@ export function useAnalysis() {
     setElapsed(0);
     setComparison(null);
     try {
-      const response = await fetch('/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildAnalysisPayload(form)),
-        signal: controller.signal,
-      });
-      let body;
-      try { body = await response.json(); }
-      catch { throw new Error('The local service returned an unreadable response. Please try again.'); }
-      if (!response.ok) throw new Error(body?.error?.message || 'The analysis could not be completed. Please try again.');
-      const validated = validateAnalysis(body, form.passage);
+      const validated = await requestAnalysis(form, { signal: controller.signal });
       if (generation !== request.current.generation || controller.signal.aborted) return;
       const summary = { count: reviewCount(validated), segments: validated.segments.length };
       setComparison(previous.current);
@@ -65,9 +55,7 @@ export function useAnalysis() {
       setStatus('success');
     } catch (failure) {
       if (generation !== request.current.generation || controller.signal.aborted) return;
-      setError(failure instanceof TypeError
-        ? 'The local service could not be reached. Check that Passage is running, then try again.'
-        : failure.message || 'The analysis could not be completed. Please try again.');
+      setError(failure.message || 'The analysis could not be completed. Please try again.');
       setStatus('error');
     } finally {
       if (generation === request.current.generation) request.current.controller = null;
