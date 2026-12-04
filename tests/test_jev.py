@@ -576,3 +576,17 @@ async def test_retry_usage_is_local_to_failed_batch_on_shared_client():
         assert clean['usage'] == {'input_tokens': 100, 'output_tokens': 10}
         assert client.request_count == 3
         assert client.invalid_response_retries == 1
+
+
+@pytest.mark.parametrize('extra_bytes, expected_batches', [(0, 1), (1, 2)])
+def test_batch_size_accounts_for_utf8_escapes_and_key_separators(extra_bytes, expected_batches):
+    from backend.jev import split_request
+
+    questions = {'😀': QUESTIONS['q'], '"quoted"': QUESTIONS['q']}
+    state = {'passage_prefix': ''}
+    body = {'model': MODEL, 'state': state, 'questions': questions}
+    overhead = len(json.dumps(body, ensure_ascii=False).encode('utf-8'))
+    state['passage_prefix'] = 'x' * (MAX_REQUEST_BYTES - overhead + extra_bytes)
+    batches = split_request(state, questions)
+    assert len(batches) == expected_batches
+    assert [key for _, batch in batches for key in batch] == list(questions)

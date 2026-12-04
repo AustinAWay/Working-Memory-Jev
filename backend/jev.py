@@ -146,38 +146,40 @@ def _validate_partial_response(body: dict, questions: dict) -> dict:
     return {'model': MODEL, 'answers': valid, 'usage': envelope['usage'], 'unavailable': unavailable}
 
 
+def _json_size(value):
+    return len(json.dumps(value, ensure_ascii=False).encode('utf-8'))
+
+
+def _require_request_size(size):
+    if size > MAX_REQUEST_BYTES:
+        raise AnalysisError('context_limit', 'This passage produces a decision batch beyond the conservative context limit. Shorten the passage or learner notes and try again; nothing was sent.')
+
+
 def check_request_size(state, questions):
     body = {'model': MODEL, 'state': state, 'questions': questions}
-    if len(json.dumps(body, ensure_ascii=False).encode('utf-8')) > MAX_REQUEST_BYTES:
-        raise AnalysisError('context_limit', 'This passage produces a decision batch beyond the conservative context limit. Shorten the passage or learner notes and try again; nothing was sent.')
+    _require_request_size(_json_size(body))
     return body
 
 
 def split_request(state: dict, questions: dict) -> list[tuple[dict, dict]]:
-    """Partition independent questions without changing their state or wording.
-
-    Every single question is preflighted first against the 96,000-byte cap. A
-    long set can therefore be delivered in full; only a question that cannot
-    fit with its state is rejected.
-    """
-    if not questions:
-        check_request_size(state, questions)
-        return []
-    for key, question in questions.items():
-        check_request_size(state, {key: question})
+    """Keep whole questions in order and preflight every batch before dispatch."""
+    envelope_size = _json_size({'model': MODEL, 'state': state, 'questions': {}})
+    _require_request_size(envelope_size)
     chunks = []
     pending = {}
+    size = envelope_size
     for key, question in questions.items():
-        proposed = {**pending, key: question}
-        try:
-            check_request_size(state, proposed)
-        except AnalysisError as error:
-            if error.code != 'context_limit':
-                raise
+        # The envelope already includes the braces around the questions object.
+        entry_size = _json_size({key: question}) - len('{}')
+        _require_request_size(envelope_size + entry_size)
+        separator_size = len(', ') if pending else 0
+        if size + separator_size + entry_size > MAX_REQUEST_BYTES:
             chunks.append((state, pending))
-            pending = {key: question}
-        else:
-            pending = proposed
+            pending = {}
+            size = envelope_size
+            separator_size = 0
+        pending[key] = question
+        size += separator_size + entry_size
     if pending:
         chunks.append((state, pending))
     return chunks
